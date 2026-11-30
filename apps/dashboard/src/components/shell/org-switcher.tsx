@@ -2,10 +2,10 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { CheckIcon, ChevronDownIcon } from "../icons";
-import { organisations, useOrganisation } from "./organisation";
+import { useOrganisation } from "./organisation";
 
 export function OrgSwitcher() {
-  const { current, select } = useOrganisation();
+  const { current, organisations, select } = useOrganisation();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -31,6 +31,16 @@ export function OrgSwitcher() {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [open]);
+
+  if (!current) {
+    return (
+      <div className="min-w-0 px-2" aria-busy="true">
+        <span className="block h-4 w-48 max-w-full rounded bg-neutral-100" />
+        <span className="mt-1.5 block h-3 w-24 rounded bg-neutral-100" />
+        <span className="sr-only">Loading organisations</span>
+      </div>
+    );
+  }
 
   return (
     <div ref={rootRef} className="relative min-w-0">

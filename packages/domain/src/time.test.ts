@@ -29,3 +29,13 @@ describe("calendar days", () => {
     expect(daysBetween("2026-11-30", "2026-10-31")).toBe(-30);
   });
 });
+
+describe("monthRange", () => {
+  it("returns this month, last month and months across a year end", async () => {
+    const { monthRange } = await import("./time");
+    expect(monthRange("2026-11-30")).toEqual({ from: "2026-11-01", to: "2026-11-30" });
+    expect(monthRange("2026-11-30", -1)).toEqual({ from: "2026-10-01", to: "2026-10-31" });
+    expect(monthRange("2026-03-15", -1)).toEqual({ from: "2026-02-01", to: "2026-02-28" });
+    expect(monthRange("2026-01-10", -1)).toEqual({ from: "2025-12-01", to: "2025-12-31" });
+  });
+});

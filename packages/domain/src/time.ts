@@ -84,3 +84,12 @@ export function addCalendarDays(day: string, days: number): string {
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
+
+/** First and last day of the month `offset` months from the month containing `day`. */
+export function monthRange(day: string, offset = 0): { from: string; to: string } {
+  if (!isCalendarDay(day)) throw new Error(`Not a calendar day: ${day}`);
+  const [y, m] = day.split("-").map(Number) as [number, number];
+  const first = new Date(Date.UTC(y, m - 1 + offset, 1));
+  const last = new Date(Date.UTC(y, m + offset, 0));
+  return { from: first.toISOString().slice(0, 10), to: last.toISOString().slice(0, 10) };
+}
