@@ -263,7 +263,9 @@ function PermitListBody({
             </button>
           </div>
         ) : (
-          <div className={`overflow-x-auto transition-opacity ${list.isPlaceholderData ? "opacity-60" : ""}`}>
+          <div
+            className={`relative overflow-x-auto transition-opacity ${list.isPlaceholderData ? "opacity-60" : ""}`}
+          >
             <table className="w-full min-w-[60rem] text-left">
               <caption id="permit-table-caption" className="sr-only">
                 Permits, newest first. {total > 0 ? `Showing ${firstShown} to ${lastShown} of ${total}.` : ""}
