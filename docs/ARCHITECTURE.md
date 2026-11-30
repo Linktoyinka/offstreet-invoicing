@@ -4,13 +4,13 @@ Offstreet Invoicing turns permits into department invoices. This page explains h
 
 ## Packages
 
-| Package           | What it holds                                                                                                                                                            | Depends on            |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
-| `apps/dashboard`  | Next.js App Router admin UI, the `/api/trpc` route handler, and the server-side wiring that picks a store                                                                | `api`, `db`, `domain` |
-| `packages/api`    | tRPC routers. `src/queries` (reads) and `src/commands` (writes), merged into one `appRouter`                                                                             | `domain`              |
-| `packages/domain` | Types, storage ports (`InvoicingReads`, `InvoicingWrites`), pure business rules (money today; invoice grouping and aging as those features land) and the in-memory store | nothing               |
-| `packages/db`     | Drizzle schema, SQL migrations, the MySQL store that implements the ports, seed and migrate scripts                                                                      | `domain`              |
-| `packages/config` | Shared TypeScript, ESLint, Prettier and Vitest coverage settings                                                                                                         | nothing               |
+| Package           | What it holds                                                                                                                                                                                               | Depends on            |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `apps/dashboard`  | Next.js App Router admin UI, the `/api/trpc` route handler, and the server-side wiring that picks a store                                                                                                   | `api`, `db`, `domain` |
+| `packages/api`    | tRPC routers. `src/queries` (reads) and `src/commands` (writes), merged into one `appRouter`                                                                                                                | `domain`              |
+| `packages/domain` | Types, storage ports (`InvoicingReads`, `InvoicingWrites`), pure business rules (money, invoice grouping, the send/pay/void lifecycle, aging buckets), the sample data and history, and the in-memory store | nothing               |
+| `packages/db`     | Drizzle schema, SQL migrations, the MySQL store that implements the ports, seed and migrate scripts                                                                                                         | `domain`              |
+| `packages/config` | Shared TypeScript, ESLint, Prettier and Vitest coverage settings                                                                                                                                            | nothing               |
 
 `api` never imports `db`. The API only knows the ports; the dashboard decides at startup which implementation to hand it. That keeps every router testable without a database.
 
@@ -62,6 +62,10 @@ DATETIME columns store UTC and the pool connects with time zone `Z`. Dates that 
 | MySQL store                    | `npm run test:integration -w @offstreet/db`, opt-in | The real database from `DATABASE_URL`; skipped when it is not set, so CI needs no secrets |
 
 Coverage is collected with `npm run coverage` (V8).
+
+## Shared contract tests
+
+Every storage behaviour is written once as a contract in `packages/domain/src/testing` (reads, writes, lifecycle, sample history) and run twice: against the in-memory store in `npm test`, and against MySQL in the opt-in integration test. The MySQL runs also include two race tests, overlapping drafts and simultaneous sends, which each caught a real locking bug before it shipped.
 
 ## Configuration
 
