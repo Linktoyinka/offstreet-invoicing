@@ -21,7 +21,7 @@ export function SideNav({ pathname, onNavigate }: SideNavProps) {
                 <span
                   aria-disabled="true"
                   aria-describedby={`nav-later-${label}`}
-                  className="flex min-h-10 cursor-default items-center gap-3 rounded-md px-3 text-neutral-500"
+                  className="flex min-h-10 cursor-not-allowed items-center gap-3 rounded-md px-3 text-neutral-500"
                 >
                   <Icon className="shrink-0 text-neutral-400" />
                   <span>{label}</span>
