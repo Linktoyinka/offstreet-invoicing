@@ -62,15 +62,16 @@ TLS certificates are always verified; the CA setting exists so that a private CA
 
 ## Quality
 
-| Check                              | Command                                            | In CI                |
-| ---------------------------------- | -------------------------------------------------- | -------------------- |
-| Formatting (Prettier)              | `npm run format:check` (fix with `npm run format`) | yes                  |
-| Lint (ESLint, TypeScript rules)    | `npm run lint`                                     | yes                  |
-| Types (`tsc --noEmit`, strict)     | `npm run typecheck`                                | yes                  |
-| Unit and component tests (Vitest)  | `npm test`                                         | yes, with coverage   |
-| Coverage (V8, summary per package) | `npm run coverage`                                 | yes                  |
-| MySQL integration test             | `npm run test:integration -w @offstreet/db`        | no, needs a database |
-| Production build                   | `npm run build`                                    | yes                  |
+| Check                              | Command                                            | In CI                         |
+| ---------------------------------- | -------------------------------------------------- | ----------------------------- |
+| Formatting (Prettier)              | `npm run format:check` (fix with `npm run format`) | yes                           |
+| Lint (ESLint, TypeScript rules)    | `npm run lint`                                     | yes                           |
+| Types (`tsc --noEmit`, strict)     | `npm run typecheck`                                | yes                           |
+| Unit and component tests (Vitest)  | `npm test`                                         | yes, with coverage            |
+| Coverage (V8, summary per package) | `npm run coverage`                                 | yes                           |
+| End-to-end (Playwright)            | `npm run build && npm run test:e2e`                | yes, own job, in-memory store |
+| MySQL integration test             | `npm run test:integration -w @offstreet/db`        | no, needs a database          |
+| Production build                   | `npm run build`                                    | yes                           |
 
 GitHub Actions runs every check marked "yes" on each push and pull request. The end-to-end job runs the production build against the in-memory sample data with card payment off, so CI needs no database and no Stripe keys; locally Playwright uses the installed Chrome. Pull requests use the template in `.github/pull_request_template.md` and are merged only when CI is green.
 

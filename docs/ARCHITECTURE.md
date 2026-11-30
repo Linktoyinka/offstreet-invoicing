@@ -53,13 +53,14 @@ DATETIME columns store UTC and the pool connects with time zone `Z`. Dates that 
 
 ## Tests
 
-| Layer                          | Runs                                                | Uses                                                                                      |
-| ------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Domain rules                   | `npm test`                                          | Plain functions                                                                           |
-| Routers (commands and queries) | `npm test`                                          | `createCaller` with the in-memory store and a fixed clock                                 |
-| HTTP wire format               | `npm test`                                          | The same fetch adapter the route handler uses                                             |
-| UI components                  | `npm test`                                          | Vitest, Testing Library, jsdom                                                            |
-| MySQL store                    | `npm run test:integration -w @offstreet/db`, opt-in | The real database from `DATABASE_URL`; skipped when it is not set, so CI needs no secrets |
+| Layer                          | Runs                                                 | Uses                                                                                                                      |
+| ------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Domain rules                   | `npm test`                                           | Plain functions                                                                                                           |
+| Routers (commands and queries) | `npm test`                                           | `createCaller` with the in-memory store and a fixed clock                                                                 |
+| HTTP wire format               | `npm test`                                           | The same fetch adapter the route handler uses                                                                             |
+| UI components                  | `npm test`                                           | Vitest, Testing Library, jsdom                                                                                            |
+| Whole app in a browser         | `npm run test:e2e` after `npm run build`, own CI job | Playwright on the production build and the in-memory store: drafting, sending with PDF, payment with aging, ledger export |
+| MySQL store                    | `npm run test:integration -w @offstreet/db`, opt-in  | The real database from `DATABASE_URL`; skipped when it is not set, so CI needs no secrets                                 |
 
 Coverage is collected with `npm run coverage` (V8).
 
