@@ -29,10 +29,31 @@ npm test
 npm run build
 ```
 
+### Database
+Without a database the dashboard runs on an in-memory store. To use MySQL 8, put the connection in `.env.local` at the repo root (never committed):
+
+```bash
+DATABASE_URL=mysql://user:password@host:port/database?ssl-mode=REQUIRED
+# Only for managed services that sign with their own CA (Aiven, for example):
+DATABASE_CA_CERT=-----BEGIN CERTIFICATE-----
+...
+-----END CERTIFICATE-----
+```
+
+Then apply the migrations and, if you like, run the integration test against it:
+
+```bash
+npm run db:migrate -w @offstreet/db
+npm run test:integration -w @offstreet/db
+```
+
+TLS certificates are always verified; the CA setting exists so that a private CA can be trusted instead of turning verification off.
+
 ## Layout
 - `apps/dashboard`: Next.js App Router admin UI. Talks to the API through a tRPC route handler at `/api/trpc`.
 - `packages/api`: tRPC routers. Writes live in `src/commands`, reads in `src/queries`; both merge into one `appRouter`.
-- `packages/db`: the MySQL layer.
+- `packages/domain`: shared types, the storage ports (`InvoicingReads`, `InvoicingWrites`), money helpers and the in-memory store.
+- `packages/db`: Drizzle schema, SQL migrations in `drizzle/`, and the MySQL store that implements the ports.
 - `packages/config`: shared TypeScript and ESLint settings.
 
 ## Build log
@@ -43,3 +64,6 @@ What was new to me on this build, and when each piece landed, is recorded here a
 - tRPC wired end to end, also new to me. The dashboard calls a `health` query through a Next.js route handler with the React Query integration and superjson, so a `Date` from the server arrives as a `Date` in the browser. The API package is split into commands (writes) and queries (reads) from the first commit.
 - Vitest tests call the router directly with `createCaller` and through the same fetch adapter the route handler uses.
 - Dashboard shell in Offstreet's admin style: side navigation (sections not built yet are shown as disabled, not linked), organisation switcher, mobile menu, and the invoices empty state. Mulish and IBM Plex Mono are self-hosted through `next/font`. A Vitest component test covers the navigation.
+- CI was red from the first push: the lockfile had been written on Windows and missed the Linux native bindings Vitest needs (npm/cli#4828). Regenerated it from a clean tree; CI is green again and now also runs on `fix/` and `chore/` branches.
+- MySQL schema with Drizzle ORM, both new to me: organisations, departments, ledger codes, reference codes, events, permits, invoices, invoice lines, a per-organisation invoice number counter and an activity log. Migrations are generated SQL committed under `packages/db/drizzle`, applied to a hosted MySQL 8.4 over verified TLS.
+- The commands and queries split now reaches the context: query procedures only receive the read port, command procedures only the write port. The health query pings MySQL, and the dashboard falls back to an in-memory store when no database is configured.
