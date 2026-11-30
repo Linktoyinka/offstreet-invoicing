@@ -15,7 +15,8 @@
   "dependencies": {
     "@offstreet/domain": "*",
     "@trpc/server": "^11.32.2",
-    "superjson": "^2.2.7"
+    "superjson": "^2.2.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@offstreet/config": "*",

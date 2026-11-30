@@ -1,6 +1,7 @@
 import "server-only";
 import { createDatabase, MysqlStore } from "@offstreet/db";
 import { MemoryStore, type InvoicingReads, type InvoicingWrites } from "@offstreet/domain";
+import { getServerEnv } from "./env";
 
 interface Stores {
   reads: InvoicingReads;
@@ -12,9 +13,9 @@ interface Stores {
 const globalForStores = globalThis as typeof globalThis & { offstreetStores?: Stores };
 
 function createStores(): Stores {
-  const url = process.env.DATABASE_URL;
-  if (url) {
-    const store = new MysqlStore(createDatabase(url, process.env.DATABASE_CA_CERT || undefined).db);
+  const env = getServerEnv();
+  if (env.DATABASE_URL) {
+    const store = new MysqlStore(createDatabase(env.DATABASE_URL, env.DATABASE_CA_CERT).db);
     return { reads: store, writes: store };
   }
   const store = new MemoryStore();
