@@ -77,7 +77,10 @@ export function lineDescription(p: DraftablePermit): string {
 }
 
 /** Why a permit cannot be billed right now, or null if it can. */
-export function unavailableReason(permit: Permit | undefined, organisationId: string): string | null {
+export function unavailableReason(
+  permit: Pick<Permit, "organisationId" | "status" | "invoiceId"> | undefined,
+  organisationId: string,
+): string | null {
   if (!permit) return "not found";
   if (permit.organisationId !== organisationId) return "belongs to another organisation";
   if (permit.status === "voided") return "voided";

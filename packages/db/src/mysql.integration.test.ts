@@ -1,5 +1,5 @@
-import { buildSampleData } from "@offstreet/domain";
-import { describeReadsContract } from "@offstreet/domain/testing";
+import { buildSampleData, InvoicingError } from "@offstreet/domain";
+import { describeReadsContract, describeWritesContract } from "@offstreet/domain/testing";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, type DatabaseHandle } from "./client";
@@ -74,4 +74,34 @@ describe.skipIf(!url)("MysqlStore", () => {
   });
 
   describeReadsContract("MysqlStore", () => store);
+  describeWritesContract("MysqlStore", () => store);
+
+  it("lets only one of two concurrent drafts bill the same permits", async () => {
+    const options = await store.permitFilterOptions("qvu-mj");
+    const code = options.referenceCodes.find((r) => r.code === "CE-EVENING")!;
+    const page = await store.listPermits(
+      { organisationId: "qvu-mj", referenceCodeId: code.id, billing: "billable" },
+      1,
+      4,
+    );
+    const ids = page.rows.map((r) => r.id);
+    const meta = { organisationId: "qvu-mj", actor: "Race test", now: new Date() };
+
+    // Two people draft overlapping selections at the same moment.
+    const results = await Promise.allSettled([
+      store.draftInvoices({ ...meta, permitIds: ids.slice(0, 3), groupBy: "department" }),
+      store.draftInvoices({ ...meta, permitIds: ids.slice(1, 4), groupBy: "department" }),
+    ]);
+
+    const won = results.filter((r) => r.status === "fulfilled");
+    const lost = results.filter((r) => r.status === "rejected");
+    expect(won).toHaveLength(1);
+    expect(lost).toHaveLength(1);
+    expect((lost[0] as PromiseRejectedResult).reason).toBeInstanceOf(InvoicingError);
+    expect((lost[0] as PromiseRejectedResult).reason).toMatchObject({ code: "permits_unavailable" });
+
+    for (const invoiceId of (won[0] as PromiseFulfilledResult<{ invoiceIds: number[] }>).value.invoiceIds) {
+      await store.discardDraft({ ...meta, invoiceId });
+    }
+  });
 });
