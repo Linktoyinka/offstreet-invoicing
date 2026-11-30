@@ -1,0 +1,22 @@
+import { describe, expect, it } from "vitest";
+import { MemoryStore } from "./memory-store";
+import { describeReadsContract } from "./testing/reads-contract";
+
+const store = MemoryStore.withSampleData();
+describeReadsContract("MemoryStore", () => store);
+
+describe("MemoryStore", () => {
+  it("copies its input, so one test cannot leak into another", async () => {
+    const a = MemoryStore.withSampleData();
+    const b = MemoryStore.withSampleData();
+    // @ts-expect-error reaching into protected state on purpose
+    a.data.permits.length = 0;
+    expect((await b.listPermits({ organisationId: "qvu-main", billing: "all" }, 1, 1)).total).toBeGreaterThan(
+      0,
+    );
+  });
+
+  it("starts empty when given no data", async () => {
+    expect(await new MemoryStore().listOrganisations()).toEqual([]);
+  });
+});

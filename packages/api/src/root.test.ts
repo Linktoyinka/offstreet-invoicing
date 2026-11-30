@@ -5,6 +5,19 @@ import { appRouter, createCaller } from "./root";
 
 const fixedNow = new Date("2026-11-30T15:04:00.000Z");
 
+/** A MySQL-like read port whose only working method is `ping`. */
+function mysqlReads(ping: InvoicingReads["ping"]): InvoicingReads {
+  const unused = () => Promise.reject(new Error("not used in this test"));
+  return {
+    kind: "mysql",
+    ping,
+    listOrganisations: unused,
+    permitFilterOptions: unused,
+    listPermits: unused,
+    matchingPermits: unused,
+  };
+}
+
 describe("health query", () => {
   it("reports the service as up, using the injected clock", async () => {
     const caller = createCaller(createContext({ now: () => fixedNow }));
@@ -27,7 +40,7 @@ describe("health query", () => {
   });
 
   it("pings MySQL and reports it reachable", async () => {
-    const reads: InvoicingReads = { kind: "mysql", ping: vi.fn().mockResolvedValue(undefined) };
+    const reads = mysqlReads(vi.fn().mockResolvedValue(undefined));
     const caller = createCaller(createContext({ reads }));
 
     const result = await caller.health();
@@ -37,12 +50,9 @@ describe("health query", () => {
   });
 
   it("degrades, without throwing, when MySQL cannot be reached", async () => {
-    const reads: InvoicingReads = {
-      kind: "mysql",
-      ping: vi
-        .fn()
-        .mockRejectedValue(Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" })),
-    };
+    const reads = mysqlReads(
+      vi.fn().mockRejectedValue(Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" })),
+    );
     const caller = createCaller(createContext({ reads }));
 
     const result = await caller.health();
