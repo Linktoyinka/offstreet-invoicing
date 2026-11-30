@@ -1,4 +1,5 @@
 import { buildSampleData } from "@offstreet/domain";
+import { describeReadsContract } from "@offstreet/domain/testing";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, type DatabaseHandle } from "./client";
@@ -56,4 +57,21 @@ describe.skipIf(!url)("MySQL (integration)", () => {
     expect(Number(permits)).toBe(data.permits.length);
     expect(Number(cents)).toBe(data.permits.reduce((sum, p) => sum + p.amountCents, 0));
   });
+});
+
+// The same behaviour the in-memory store is held to. Needs `db:seed` first.
+describe.skipIf(!url)("MysqlStore", () => {
+  let handle: DatabaseHandle;
+  let store: MysqlStore;
+
+  beforeAll(() => {
+    handle = createDatabase(url!, process.env.DATABASE_CA_CERT || undefined);
+    store = new MysqlStore(handle.db);
+  });
+
+  afterAll(async () => {
+    await handle?.close();
+  });
+
+  describeReadsContract("MysqlStore", () => store);
 });
