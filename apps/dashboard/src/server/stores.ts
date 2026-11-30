@@ -18,7 +18,7 @@ function createStores(): Stores {
     const store = new MysqlStore(createDatabase(env.DATABASE_URL, env.DATABASE_CA_CERT).db);
     return { reads: store, writes: store };
   }
-  const store = new MemoryStore();
+  const store = MemoryStore.withSampleData();
   return { reads: store, writes: store };
 }
 

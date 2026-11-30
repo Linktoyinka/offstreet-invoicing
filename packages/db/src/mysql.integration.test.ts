@@ -1,3 +1,4 @@
+import { buildSampleData } from "@offstreet/domain";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, type DatabaseHandle } from "./client";
@@ -42,5 +43,17 @@ describe.skipIf(!url)("MySQL (integration)", () => {
     ]) {
       expect(names).toContain(table);
     }
+  });
+
+  // Run `npm run db:seed -w @offstreet/db` first.
+  it("holds exactly the sample dataset after seeding", async () => {
+    const data = buildSampleData();
+    const [rows] = await handle.pool.query(
+      "select count(*) as permits, coalesce(sum(amount_cents), 0) as cents from permits",
+    );
+    const { permits, cents } = (rows as Array<{ permits: number; cents: string }>)[0]!;
+
+    expect(Number(permits)).toBe(data.permits.length);
+    expect(Number(cents)).toBe(data.permits.reduce((sum, p) => sum + p.amountCents, 0));
   });
 });

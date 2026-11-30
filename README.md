@@ -46,6 +46,7 @@ Settings are validated with zod when the server starts; see `.env.example` for t
 
 ```bash
 npm run db:migrate -w @offstreet/db
+npm run db:seed -w @offstreet/db       # replaces all data with the sample dataset
 npm run test:integration -w @offstreet/db
 ```
 
@@ -93,3 +94,4 @@ What was new to me on this build, and when each piece landed, is recorded here a
 - MySQL schema with Drizzle ORM, both new to me: organisations, departments, ledger codes, reference codes, events, permits, invoices, invoice lines, a per-organisation invoice number counter and an activity log. Migrations are generated SQL committed under `packages/db/drizzle`, applied to a hosted MySQL 8.4 over verified TLS.
 - The commands and queries split now reaches the context: query procedures only receive the read port, command procedures only the write port. The health query pings MySQL, and the dashboard falls back to an in-memory store when no database is configured.
 - Project standards: Prettier with a shared config (checked in CI), environment validation with zod at startup (live Stripe keys are refused), V8 coverage per package, an architecture overview with a Mermaid diagram, three ADRs and a pull request template.
+- Sample data: three invented organisations (a university's main and Moose Jaw campuses, and a regional hospital), 12 departments with ledger and reference codes, 6 events and 1,722 permits from 1 September to 29 November 2026. It is generated deterministically in `packages/domain`, so `db:seed` and the in-memory store hold identical data; the integration test checks the seeded totals match.
