@@ -1,5 +1,17 @@
 import {
   assertDraftableSelection,
+  assertEmail,
+  assertPaidOn,
+  assertTransition,
+  calendarDayIn,
+  formatInvoiceNumber,
+  invoiceEmail,
+  issueDates,
+  requireText,
+  startOfDayIn,
+  type MarkPaidCommand,
+  type SendInvoiceCommand,
+  type VoidInvoiceCommand,
   draftedDetail,
   InvoicingError,
   permitsUnavailable,
@@ -24,6 +36,8 @@ import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "./client";
 import {
   departments,
+  emailOutbox,
+  invoiceNumberSequences,
   events,
   invoiceActivity,
   invoiceLines,
@@ -306,7 +320,7 @@ export async function listInvoices(
 }
 
 export async function getInvoice(
-  db: Database,
+  db: Executor,
   organisationId: string,
   invoiceId: number,
 ): Promise<InvoiceDetail | null> {
@@ -317,7 +331,7 @@ export async function getInvoice(
     .where(and(eq(invoices.id, invoiceId), eq(invoices.organisationId, organisationId)));
   if (!row) return null;
 
-  const [org, lines, activity] = await Promise.all([
+  const [org, lines, activity, emails] = await Promise.all([
     findOrganisation(db, organisationId),
     db
       .select({
@@ -345,6 +359,16 @@ export async function getInvoice(
       .from(invoiceActivity)
       .where(eq(invoiceActivity.invoiceId, invoiceId))
       .orderBy(asc(invoiceActivity.occurredAt), asc(invoiceActivity.id)),
+    db
+      .select({
+        to: emailOutbox.to,
+        subject: emailOutbox.subject,
+        body: emailOutbox.body,
+        createdAt: emailOutbox.createdAt,
+      })
+      .from(emailOutbox)
+      .where(eq(emailOutbox.invoiceId, invoiceId))
+      .orderBy(asc(emailOutbox.id)),
   ]);
 
   const { department } = row;
@@ -361,5 +385,138 @@ export async function getInvoice(
     ledgerCode: row.ledgerCode,
     lines,
     activity: activity satisfies InvoiceActivityRow[],
+    emails,
   };
+}
+
+// --------------------------------------------------------------- lifecycle
+
+/** Locks any invoice in the organisation for a status change. */
+async function lockInvoice(tx: Executor, command: { organisationId: string; invoiceId: number }) {
+  const [invoice] = await tx
+    .select({ id: invoices.id, status: invoices.status, issuedOn: invoices.issuedOn })
+    .from(invoices)
+    .where(and(eq(invoices.id, command.invoiceId), eq(invoices.organisationId, command.organisationId)))
+    .for("update");
+  if (!invoice) throw new InvoicingError("invoice_not_found", "Invoice not found.");
+  return invoice;
+}
+
+/**
+ * Next number for an organisation and year, under an exclusive lock on the
+ * counter row, so two invoices sent at the same moment cannot share a number
+ * and the sequence has no gaps.
+ *
+ * The row is read with FOR UPDATE before any insert. An earlier version ran
+ * INSERT IGNORE first; on an existing row that takes a shared lock, and two
+ * concurrent sends then deadlocked upgrading it (the integration test hit
+ * ER_LOCK_DEADLOCK).
+ */
+async function allocateNumber(tx: Executor, org: Organisation, year: number): Promise<string> {
+  const where = and(eq(invoiceNumberSequences.organisationId, org.id), eq(invoiceNumberSequences.year, year));
+  const lockCounter = () =>
+    tx
+      .select({ nextValue: invoiceNumberSequences.nextValue })
+      .from(invoiceNumberSequences)
+      .where(where)
+      .for("update");
+
+  let [row] = await lockCounter();
+  if (!row) {
+    // First invoice of the year. If another send creates the row first, our
+    // insert is ignored and the locking read below waits for that send.
+    await tx.insert(invoiceNumberSequences).ignore().values({ organisationId: org.id, year, nextValue: 1 });
+    [row] = await lockCounter();
+  }
+  await tx
+    .update(invoiceNumberSequences)
+    .set({ nextValue: row!.nextValue + 1 })
+    .where(where);
+  return formatInvoiceNumber(org.invoicePrefix, year, row!.nextValue);
+}
+
+/**
+ * InnoDB may still pick a deadlock victim in rare interleavings (for
+ * example two first-of-the-year sends). The whole transaction rolled back,
+ * so running it again is safe.
+ */
+async function retryOnDeadlock<T>(run: () => Promise<T>, attempts = 3): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await run();
+    } catch (error) {
+      const code = (error as { cause?: { code?: string } }).cause?.code ?? (error as { code?: string }).code;
+      if (code !== "ER_LOCK_DEADLOCK" || attempt >= attempts) throw error;
+    }
+  }
+}
+
+export async function sendInvoice(db: Database, command: SendInvoiceCommand): Promise<{ number: string }> {
+  return retryOnDeadlock(() =>
+    db.transaction(async (tx) => {
+      const locked = await lockInvoice(tx, command);
+      assertTransition(locked, "send");
+      const detail = (await getInvoice(tx, command.organisationId, command.invoiceId))!;
+      const org = detail.organisation;
+      const to = assertEmail(command.to ?? detail.department.contactEmail);
+      const { issuedOn, dueOn, year } = issueDates(command.now, org.timezone, org.paymentTermsDays);
+      const number = await allocateNumber(tx, org, year);
+
+      await tx
+        .update(invoices)
+        .set({ number, status: "sent", issuedOn, dueOn, sentAt: command.now, sentTo: to })
+        .where(eq(invoices.id, locked.id));
+      const email = invoiceEmail(detail, number, dueOn);
+      await tx.insert(emailOutbox).values({ invoiceId: locked.id, to, ...email, createdAt: command.now });
+      await tx.insert(invoiceActivity).values({
+        invoiceId: locked.id,
+        kind: "sent",
+        occurredAt: command.now,
+        actor: command.actor,
+        detail: `Emailed to ${to}`,
+      });
+      return { number };
+    }),
+  );
+}
+
+export async function markInvoicePaid(db: Database, command: MarkPaidCommand): Promise<void> {
+  await db.transaction(async (tx) => {
+    const locked = await lockInvoice(tx, command);
+    assertTransition(locked, "pay");
+    const org = (await findOrganisation(tx, command.organisationId))!;
+    const paidOn = assertPaidOn(command.paidOn, locked.issuedOn, calendarDayIn(command.now, org.timezone));
+    const reference = requireText(command.reference, "Enter the payment reference.", 80);
+    await tx
+      .update(invoices)
+      .set({ status: "paid", paidAt: startOfDayIn(paidOn, org.timezone), paymentReference: reference })
+      .where(eq(invoices.id, locked.id));
+    await tx.insert(invoiceActivity).values({
+      invoiceId: locked.id,
+      kind: "paid",
+      occurredAt: command.now,
+      actor: command.actor,
+      detail: `Paid ${paidOn}, ref. ${reference}`,
+    });
+  });
+}
+
+export async function voidInvoice(db: Database, command: VoidInvoiceCommand): Promise<void> {
+  await db.transaction(async (tx) => {
+    const locked = await lockInvoice(tx, command);
+    assertTransition(locked, "void");
+    const reason = requireText(command.reason, "Say why the invoice is being voided.", 200);
+    await tx
+      .update(invoices)
+      .set({ status: "void", voidedAt: command.now, voidReason: reason })
+      .where(eq(invoices.id, locked.id));
+    await tx.update(permits).set({ invoiceId: null }).where(eq(permits.invoiceId, locked.id));
+    await tx.insert(invoiceActivity).values({
+      invoiceId: locked.id,
+      kind: "voided",
+      occurredAt: command.now,
+      actor: command.actor,
+      detail: reason,
+    });
+  });
 }
