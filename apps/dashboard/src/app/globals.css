@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/*
+ * Offstreet dashboard palette. Values follow the default theme of the
+ * Offstreet admin dashboard so these screens sit next to it without a seam.
+ * Contrast notes: neutral-400 is for borders and icons only (3.2:1 on white);
+ * body text uses neutral-500 or darker. White text sits on primary-600 or
+ * primary-700, never on primary-500.
+ */
+@theme {
+  --color-primary-100: #f2fff3;
+  --color-primary-200: #d4f5df;
+  --color-primary-500: #00ac69;
+  --color-primary-600: #008553;
+  --color-primary-700: #06653c;
+
+  --color-accent-500: #146eeb;
+  --color-accent-600: #0f55b7;
+
+  --color-neutral-0: #ffffff;
+  --color-neutral-50: #f5f5f5;
+  --color-neutral-100: #e5e9ee;
+  --color-neutral-300: #bbc5cd;
+  --color-neutral-400: #86919d;
+  --color-neutral-500: #58646d;
+  --color-neutral-700: #3b434e;
+  --color-neutral-900: #0f1921;
+
+  --font-sans: var(--font-mulish), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+}
+
+@layer base {
+  html {
+    color: var(--color-neutral-900);
+    background: var(--color-neutral-50);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-500);
+    outline-offset: 2px;
+  }
+
+  /*
+   * Tailwind 4 resets buttons to the default cursor. Everything a user can
+   * click or toggle shows the pointer; disabled controls show not-allowed.
+   */
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  summary,
+  select,
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="file"]::file-selector-button {
+    cursor: pointer;
+  }
+
+  :is(button, select, input, [role="button"], [role="tab"]):disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  dialog::backdrop {
+    background: rgb(15 25 33 / 0.45);
+  }
+}
