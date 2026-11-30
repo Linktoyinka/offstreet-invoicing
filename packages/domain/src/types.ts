@@ -141,6 +141,11 @@ export interface Invoice {
   paymentReference: string | null;
   voidedAt: Date | null;
   voidReason: string | null;
+  /**
+   * Secret for the public card-payment page. Set when an invoice to an
+   * external organiser is sent; null for drafts and internal departments.
+   */
+  payToken: string | null;
   createdAt: Date;
 }
 
