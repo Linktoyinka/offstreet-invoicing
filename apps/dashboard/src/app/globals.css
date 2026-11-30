@@ -42,6 +42,30 @@
     outline-offset: 2px;
   }
 
+  /*
+   * Tailwind 4 resets buttons to the default cursor. Everything a user can
+   * click or toggle shows the pointer; disabled controls show not-allowed.
+   */
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"],
+  summary,
+  select,
+  label:has(> input[type="checkbox"], > input[type="radio"]),
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="file"]::file-selector-button {
+    cursor: pointer;
+  }
+
+  :is(button, select, input, [role="button"], [role="tab"]):disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
   dialog::backdrop {
     background: rgb(15 25 33 / 0.45);
   }
