@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/reads-contract.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -15,5 +16,6 @@
   "devDependencies": {
     "@offstreet/config": "*",
     "vitest": "^5.1.2"
-  }
+  },
+  "sideEffects": false
 }

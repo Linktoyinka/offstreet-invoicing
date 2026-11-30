@@ -4,6 +4,9 @@
  * store both implement these, so the API never knows which one it has.
  */
 
+import type { PermitAmount, PermitFilter, PermitFilterOptions, PermitPage } from "./read-models";
+import type { Organisation } from "./types";
+
 /** Which implementation is behind the ports; reported by the health query. */
 export type StoreKind = "mysql" | "memory";
 
@@ -12,6 +15,15 @@ export interface InvoicingReads {
   readonly kind: StoreKind;
   /** Resolves when storage answers; rejects if it cannot be reached. */
   ping(): Promise<void>;
+
+  /** Every organisation, by name then site. */
+  listOrganisations(): Promise<Organisation[]>;
+  /** Departments, reference codes and the date span used to build permit filters. */
+  permitFilterOptions(organisationId: string): Promise<PermitFilterOptions>;
+  /** One page of permits, newest first, with totals across every page. */
+  listPermits(filter: PermitFilter, page: number, pageSize: number): Promise<PermitPage>;
+  /** Ids and amounts of every matching permit (up to `limit`), for "select all". */
+  matchingPermits(filter: PermitFilter, limit: number): Promise<PermitAmount[]>;
 }
 
 /**
