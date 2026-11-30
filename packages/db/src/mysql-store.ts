@@ -23,6 +23,7 @@ import {
   type PermitFilterOptions,
   type PermitPage,
   type PermitRow,
+  type PostedInvoice,
   type RecordCardPaymentCommand,
 } from "@offstreet/domain";
 import {
@@ -199,6 +200,10 @@ export class MysqlStore implements InvoicingReads, InvoicingWrites {
 
   listOpenInvoices(organisationId: string): Promise<OpenInvoice[]> {
     return invoicing.listOpenInvoices(this.db, organisationId);
+  }
+
+  listPostedInvoices(organisationId: string, from: string, to: string): Promise<PostedInvoice[]> {
+    return invoicing.listPostedInvoices(this.db, organisationId, from, to);
   }
 
   getInvoiceByPayToken(payToken: string): Promise<InvoiceDetail | null> {
