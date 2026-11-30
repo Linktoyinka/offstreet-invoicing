@@ -15,6 +15,7 @@ import type {
   PermitPage,
 } from "./read-models";
 import type { OpenInvoice } from "./aging";
+import type { CardPayment } from "./card-payment";
 import type { InvoiceGrouping, Organisation } from "./types";
 
 /** Which implementation is behind the ports; reported by the health query. */
@@ -47,6 +48,8 @@ export interface InvoicingReads {
   getInvoice(organisationId: string, invoiceId: number): Promise<InvoiceDetail | null>;
   /** Sent, unpaid invoices: the input to the aging report. */
   listOpenInvoices(organisationId: string): Promise<OpenInvoice[]>;
+  /** The invoice behind a public pay link, or null. */
+  getInvoiceByPayToken(payToken: string): Promise<InvoiceDetail | null>;
 }
 
 /** Who did it and when, recorded on every command. */
@@ -73,6 +76,16 @@ export interface InvoiceCommand extends CommandMeta {
 export interface SendInvoiceCommand extends InvoiceCommand {
   /** Defaults to the department's billing contact. */
   to?: string;
+  /** App origin, used to put the card-payment link in the email to external organisers. */
+  payLinkBase?: string;
+}
+
+export interface RecordCardPaymentCommand {
+  /** The invoice's pay token: card payments are matched by token, never by id from the browser. */
+  payToken: string;
+  payment: CardPayment;
+  actor: string;
+  now: Date;
 }
 
 export interface MarkPaidCommand extends InvoiceCommand {
@@ -113,4 +126,11 @@ export interface InvoicingWrites {
   markInvoicePaid(command: MarkPaidCommand): Promise<void>;
   /** Cancels a sent invoice. Its number is kept; its permits can be billed again. */
   voidInvoice(command: VoidInvoiceCommand): Promise<void>;
+  /**
+   * Marks an invoice paid from a confirmed card payment. Idempotent: the
+   * same payment reported twice returns `already_paid` and changes nothing.
+   */
+  recordCardPayment(
+    command: RecordCardPaymentCommand,
+  ): Promise<{ invoiceId: number; outcome: "paid" | "already_paid" }>;
 }

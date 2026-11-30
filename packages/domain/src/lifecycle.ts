@@ -65,7 +65,7 @@ export function assertPaidOn(paidOn: string, issuedOn: string | null, today: str
 }
 
 /** The email that goes with a sent invoice. Plain text: finance mailboxes strip HTML anyway. */
-export function invoiceEmail(detail: InvoiceDetail, number: string, dueOn: string) {
+export function invoiceEmail(detail: InvoiceDetail, number: string, dueOn: string, cardPayUrl?: string) {
   const { organisation: org, department, invoice, lines } = detail;
   const total = formatCents(invoice.totalCents, org.currency);
   const subject = `Invoice ${number} from ${org.name}: ${total} due ${dueOn}`;
@@ -81,7 +81,9 @@ export function invoiceEmail(detail: InvoiceDetail, number: string, dueOn: strin
     "",
     department.kind === "internal"
       ? "Internal departments: this will be settled by journal entry against the ledger code above unless you reply by the due date."
-      : `Please remit to:\n${org.remitTo}`,
+      : [...(cardPayUrl ? [`Pay by card: ${cardPayUrl}`, ""] : []), `Or remit to:\n${org.remitTo}`].join(
+          "\n",
+        ),
     "",
     "The invoice is attached as a PDF.",
     "",

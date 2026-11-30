@@ -1,5 +1,6 @@
 import { buildSampleData, InvoicingError } from "@offstreet/domain";
 import {
+  describeCardPaymentContract,
   describeHistoryContract,
   describeLifecycleContract,
   describeReadsContract,
@@ -83,6 +84,9 @@ describe.skipIf(!url)("MysqlStore", () => {
   describeReadsContract("MysqlStore", () => store);
   describeHistoryContract("MysqlStore", () => store);
   describeWritesContract("MysqlStore", () => store);
+  describeCardPaymentContract("MysqlStore", () => store, {
+    purge: (organisationId, invoiceIds) => purgeIssuedInvoicesForTests(handle.db, organisationId, invoiceIds),
+  });
   describeLifecycleContract("MysqlStore", () => store, {
     purge: (organisationId, invoiceIds) => purgeIssuedInvoicesForTests(handle.db, organisationId, invoiceIds),
   });

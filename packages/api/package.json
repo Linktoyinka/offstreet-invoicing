@@ -16,6 +16,7 @@
     "@offstreet/domain": "*",
     "@trpc/server": "^11.32.2",
     "pdf-lib": "^1.17.1",
+    "stripe": "^23.2.0",
     "superjson": "^2.2.7",
     "zod": "^4.6.7"
   },

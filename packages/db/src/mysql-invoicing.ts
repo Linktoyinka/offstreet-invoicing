@@ -1,5 +1,10 @@
 import {
+  acceptsCardPayment,
   assertDraftableSelection,
+  checkCardPayment,
+  newPayToken,
+  payUrl,
+  type RecordCardPaymentCommand,
   assertEmail,
   assertPaidOn,
   assertTransition,
@@ -463,11 +468,13 @@ export async function sendInvoice(db: Database, command: SendInvoiceCommand): Pr
       const { issuedOn, dueOn, year } = issueDates(command.now, org.timezone, org.paymentTermsDays);
       const number = await allocateNumber(tx, org, year);
 
+      const payToken = acceptsCardPayment(detail.department.kind) ? newPayToken() : null;
       await tx
         .update(invoices)
-        .set({ number, status: "sent", issuedOn, dueOn, sentAt: command.now, sentTo: to })
+        .set({ number, status: "sent", issuedOn, dueOn, sentAt: command.now, sentTo: to, payToken })
         .where(eq(invoices.id, locked.id));
-      const email = invoiceEmail(detail, number, dueOn);
+      const link = payToken && command.payLinkBase ? payUrl(command.payLinkBase, payToken) : undefined;
+      const email = invoiceEmail(detail, number, dueOn, link);
       await tx.insert(emailOutbox).values({ invoiceId: locked.id, to, ...email, createdAt: command.now });
       await tx.insert(invoiceActivity).values({
         invoiceId: locked.id,
@@ -541,4 +548,58 @@ export async function listOpenInvoices(db: Database, organisationId: string): Pr
     .orderBy(asc(invoices.dueOn), asc(invoices.id));
   // Sent invoices always have a number and dates; the columns are nullable only for drafts.
   return rows.map((r) => ({ ...r, number: r.number!, issuedOn: r.issuedOn!, dueOn: r.dueOn! }));
+}
+
+// ------------------------------------------------------------ card payment
+
+export async function getInvoiceByPayToken(db: Database, payToken: string): Promise<InvoiceDetail | null> {
+  const [row] = await db
+    .select({ id: invoices.id, organisationId: invoices.organisationId })
+    .from(invoices)
+    .where(eq(invoices.payToken, payToken));
+  return row ? getInvoice(db, row.organisationId, row.id) : null;
+}
+
+/**
+ * Records a confirmed card payment. The invoice row is locked first, so the
+ * checkout return page and the webhook arriving together cannot both write:
+ * the second sees the invoice paid with the same reference and returns
+ * `already_paid`.
+ */
+export async function recordCardPayment(
+  db: Database,
+  command: RecordCardPaymentCommand,
+): Promise<{ invoiceId: number; outcome: "paid" | "already_paid" }> {
+  return db.transaction(async (tx) => {
+    const [invoice] = await tx
+      .select({
+        id: invoices.id,
+        organisationId: invoices.organisationId,
+        status: invoices.status,
+        totalCents: invoices.totalCents,
+        paymentReference: invoices.paymentReference,
+        payToken: invoices.payToken,
+      })
+      .from(invoices)
+      .where(eq(invoices.payToken, command.payToken))
+      .for("update");
+    if (!invoice) throw new InvoicingError("invoice_not_found", "Invoice not found.");
+    const org = (await findOrganisation(tx, invoice.organisationId))!;
+    if (checkCardPayment(invoice, org.currency, command.payment) === "already_paid") {
+      return { invoiceId: invoice.id, outcome: "already_paid" as const };
+    }
+    const reference = command.payment.reference.trim();
+    await tx
+      .update(invoices)
+      .set({ status: "paid", paidAt: command.payment.paidAt, paymentReference: reference })
+      .where(eq(invoices.id, invoice.id));
+    await tx.insert(invoiceActivity).values({
+      invoiceId: invoice.id,
+      kind: "paid",
+      occurredAt: command.now,
+      actor: command.actor,
+      detail: `Paid by card, ref. ${reference}`,
+    });
+    return { invoiceId: invoice.id, outcome: "paid" as const };
+  });
 }

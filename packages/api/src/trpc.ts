@@ -61,4 +61,18 @@ export const queryProcedure = t.procedure
  */
 export const commandProcedure = t.procedure
   .use(domainErrors)
-  .use(({ ctx, next }) => next({ ctx: { writes: ctx.writes, now: ctx.now, actor: ctx.actor } }));
+  .use(({ ctx, next }) =>
+    next({ ctx: { writes: ctx.writes, now: ctx.now, actor: ctx.actor, origin: ctx.origin } }),
+  );
+
+/**
+ * Base for the public card-payment procedures. They are the one place that
+ * reads and writes together: starting checkout needs the invoice, and
+ * confirming it writes the payment. Neither trusts an invoice id from the
+ * browser; both work from the pay token.
+ */
+export const paymentProcedure = t.procedure.use(domainErrors).use(({ ctx, next }) =>
+  next({
+    ctx: { reads: ctx.reads, writes: ctx.writes, payments: ctx.payments, now: ctx.now, origin: ctx.origin },
+  }),
+);

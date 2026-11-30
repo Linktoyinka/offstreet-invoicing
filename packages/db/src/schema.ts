@@ -165,10 +165,13 @@ export const invoices = mysqlTable(
     paymentReference: varchar("payment_reference", { length: 80 }),
     voidedAt: utc("voided_at"),
     voidReason: varchar("void_reason", { length: 200 }),
+    /** Secret for the public card-payment page; external organisers only. */
+    payToken: varchar("pay_token", { length: 64 }),
     createdAt: utc("created_at").notNull(),
   },
   (t) => [
     uniqueIndex("invoices_number_uq").on(t.number),
+    uniqueIndex("invoices_pay_token_uq").on(t.payToken),
     index("invoices_org_status_idx").on(t.organisationId, t.status),
     index("invoices_org_due_idx").on(t.organisationId, t.dueOn),
   ],

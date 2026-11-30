@@ -6,6 +6,7 @@ import {
   type DraftablePermit,
 } from "./invoicing";
 import type { OpenInvoice } from "./aging";
+import { acceptsCardPayment, checkCardPayment, newPayToken, payUrl } from "./card-payment";
 import {
   assertEmail,
   assertPaidOn,
@@ -20,6 +21,7 @@ import type {
   DraftLineCommand,
   InvoiceCommand,
   MarkPaidCommand,
+  RecordCardPaymentCommand,
   SendInvoiceCommand,
   VoidInvoiceCommand,
   InvoicingReads,
@@ -225,6 +227,11 @@ export class MemoryStore implements InvoicingReads, InvoicingWrites {
     };
   }
 
+  async getInvoiceByPayToken(payToken: string): Promise<InvoiceDetail | null> {
+    const invoice = this.invoices.find((i) => i.payToken !== null && i.payToken === payToken);
+    return invoice ? this.getInvoice(invoice.organisationId, invoice.id) : null;
+  }
+
   async listOpenInvoices(organisationId: string): Promise<OpenInvoice[]> {
     return this.invoices
       .filter((i) => i.organisationId === organisationId && i.status === "sent")
@@ -283,6 +290,7 @@ export class MemoryStore implements InvoicingReads, InvoicingWrites {
         paymentReference: null,
         voidedAt: null,
         voidReason: null,
+        payToken: null,
         createdAt: command.now,
       };
       this.invoices.push(invoice);
@@ -334,8 +342,18 @@ export class MemoryStore implements InvoicingReads, InvoicingWrites {
     this.sequences.set(key, sequence + 1);
     const number = formatInvoiceNumber(org.invoicePrefix, year, sequence);
 
-    Object.assign(invoice, { number, status: "sent", issuedOn, dueOn, sentAt: command.now, sentTo: to });
-    const email = invoiceEmail(detail, number, dueOn);
+    const payToken = acceptsCardPayment(detail.department.kind) ? newPayToken() : null;
+    Object.assign(invoice, {
+      number,
+      status: "sent",
+      issuedOn,
+      dueOn,
+      sentAt: command.now,
+      sentTo: to,
+      payToken,
+    });
+    const link = payToken && command.payLinkBase ? payUrl(command.payLinkBase, payToken) : undefined;
+    const email = invoiceEmail(detail, number, dueOn, link);
     this.outbox.push({ invoiceId: invoice.id, to, ...email, createdAt: command.now });
     this.log(invoice.id, command, "sent", `Emailed to ${to}`);
     return { number };
@@ -353,6 +371,21 @@ export class MemoryStore implements InvoicingReads, InvoicingWrites {
       paymentReference: reference,
     });
     this.log(invoice.id, command, "paid", `Paid ${paidOn}, ref. ${reference}`);
+  }
+
+  async recordCardPayment(
+    command: RecordCardPaymentCommand,
+  ): Promise<{ invoiceId: number; outcome: "paid" | "already_paid" }> {
+    const invoice = this.invoices.find((i) => i.payToken !== null && i.payToken === command.payToken);
+    if (!invoice) throw new InvoicingError("invoice_not_found", "Invoice not found.");
+    const org = this.organisation(invoice.organisationId);
+    if (checkCardPayment(invoice, org.currency, command.payment) === "already_paid") {
+      return { invoiceId: invoice.id, outcome: "already_paid" };
+    }
+    const reference = command.payment.reference.trim();
+    Object.assign(invoice, { status: "paid", paidAt: command.payment.paidAt, paymentReference: reference });
+    this.log(invoice.id, command, "paid", `Paid by card, ref. ${reference}`);
+    return { invoiceId: invoice.id, outcome: "paid" };
   }
 
   async voidInvoice(command: VoidInvoiceCommand): Promise<void> {

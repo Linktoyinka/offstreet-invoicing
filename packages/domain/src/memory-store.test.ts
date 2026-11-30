@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { MemoryStore } from "./memory-store";
 import { describeReadsContract } from "./testing/reads-contract";
+import { describeCardPaymentContract } from "./testing/card-payment-contract";
 import { describeHistoryContract } from "./testing/history-contract";
 import { describeLifecycleContract } from "./testing/lifecycle-contract";
 import { describeWritesContract } from "./testing/writes-contract";
@@ -36,3 +37,6 @@ beforeAll(async () => {
   historic = await MemoryStore.withSampleHistory();
 });
 describeHistoryContract("MemoryStore", () => historic);
+
+const cards = MemoryStore.withSampleData();
+describeCardPaymentContract("MemoryStore", () => cards);

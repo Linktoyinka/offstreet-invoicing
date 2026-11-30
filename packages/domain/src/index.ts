@@ -9,3 +9,4 @@ export * from "./invoicing";
 export * from "./lifecycle";
 export * from "./aging";
 export * from "./sample-history";
+export * from "./card-payment";
