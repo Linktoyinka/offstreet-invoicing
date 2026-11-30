@@ -1,4 +1,13 @@
-import type { DepartmentKind, PermitStatus, PermitType } from "./types";
+import type { PlannedInvoice } from "./invoicing";
+import type {
+  DepartmentKind,
+  Invoice,
+  InvoiceGrouping,
+  InvoiceStatus,
+  Organisation,
+  PermitStatus,
+  PermitType,
+} from "./types";
 
 /**
  * Shapes returned by queries. They are flattened for the screens that use
@@ -69,4 +78,80 @@ export interface PermitFilterOptions {
 export function normaliseSearch(search: string | undefined): string | undefined {
   const value = search?.replace(/[\s-]+/g, "").toUpperCase();
   return value ? value : undefined;
+}
+
+/** What drafting would create, shown before the user confirms. Lines are left out. */
+export interface DraftPreview {
+  groupBy: InvoiceGrouping;
+  invoices: (Omit<PlannedInvoice, "lines"> & { lineCount: number })[];
+  /** Selected permits that cannot be billed, and why. */
+  unavailable: { permitId: number; reason: string }[];
+}
+
+export interface InvoiceFilter {
+  organisationId: string;
+  status?: InvoiceStatus;
+}
+
+export interface InvoiceSummary {
+  id: number;
+  /** Null while the invoice is a draft. */
+  number: string | null;
+  status: InvoiceStatus;
+  departmentId: number;
+  departmentName: string;
+  departmentKind: DepartmentKind;
+  ledgerCode: string | null;
+  groupedBy: InvoiceGrouping;
+  lineCount: number;
+  periodStart: string;
+  periodEnd: string;
+  totalCents: number;
+  issuedOn: string | null;
+  dueOn: string | null;
+  createdAt: Date;
+}
+
+export interface InvoicePage {
+  rows: InvoiceSummary[];
+  total: number;
+  /** Count per status for the organisation, ignoring the status filter. */
+  counts: Record<InvoiceStatus, number>;
+  page: number;
+  pageSize: number;
+}
+
+export interface InvoiceLineRow {
+  id: number;
+  permitId: number;
+  confirmationNumber: string;
+  plate: string;
+  region: string;
+  description: string;
+  ledgerCode: string;
+  serviceDate: string;
+  amountCents: number;
+}
+
+export type InvoiceActivityKind = "drafted" | "line_removed" | "sent" | "paid" | "voided";
+
+export interface InvoiceActivityRow {
+  kind: InvoiceActivityKind;
+  occurredAt: Date;
+  actor: string;
+  detail: string | null;
+}
+
+export interface InvoiceDetail {
+  invoice: Invoice;
+  organisation: Organisation;
+  department: { id: number; name: string; kind: DepartmentKind; contactName: string; contactEmail: string };
+  ledgerCode: string | null;
+  lines: InvoiceLineRow[];
+  activity: InvoiceActivityRow[];
+}
+
+/** "QVU-2026-0007", or "Draft 12" before a number is allocated. */
+export function invoiceLabel(invoice: { id: number; number: string | null }): string {
+  return invoice.number ?? `Draft ${invoice.id}`;
 }
