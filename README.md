@@ -12,5 +12,33 @@ Built as a concept for Offstreet. Sample data only. Not affiliated with Offstree
 - MySQL
 - Vitest and Playwright
 
+## Getting started
+Needs Node 22 or later (CI uses the version in `.nvmrc`).
+
+```bash
+npm install
+npm run dev        # dashboard on http://localhost:4610
+```
+
+Other tasks run across every workspace through Turborepo:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+## Layout
+- `apps/dashboard`: Next.js App Router admin UI. Talks to the API through a tRPC route handler at `/api/trpc`.
+- `packages/api`: tRPC routers. Writes live in `src/commands`, reads in `src/queries`; both merge into one `appRouter`.
+- `packages/db`: the MySQL layer.
+- `packages/config`: shared TypeScript and ESLint settings.
+
 ## Build log
 What was new to me on this build, and when each piece landed, is recorded here as the work happens.
+
+### 30 Nov 2026
+- Monorepo set up with npm workspaces and Turborepo. Turborepo is new to me: lint, typecheck, test and build run as cached tasks across the workspaces, and CI runs the same four.
+- tRPC wired end to end, also new to me. The dashboard calls a `health` query through a Next.js route handler with the React Query integration and superjson, so a `Date` from the server arrives as a `Date` in the browser. The API package is split into commands (writes) and queries (reads) from the first commit.
+- Vitest tests call the router directly with `createCaller` and through the same fetch adapter the route handler uses.
