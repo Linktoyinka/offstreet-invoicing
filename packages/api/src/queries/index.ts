@@ -1,3 +1,4 @@
+import { exportQueries } from "./exports";
 import { health } from "./health";
 import { invoiceQueries } from "./invoices";
 import { organisationQueries } from "./organisations";
@@ -14,4 +15,5 @@ export const queries = {
   permits: permitQueries,
   invoices: invoiceQueries,
   reports: reportQueries,
+  exports: exportQueries,
 };

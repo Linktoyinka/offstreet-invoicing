@@ -16,6 +16,7 @@ import {
   startOfDayIn,
   type MarkPaidCommand,
   type OpenInvoice,
+  type PostedInvoice,
   type SendInvoiceCommand,
   type VoidInvoiceCommand,
   draftedDetail,
@@ -38,7 +39,7 @@ import {
   type InvoiceSummary,
   type Organisation,
 } from "@offstreet/domain";
-import { and, asc, count, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import type { Database } from "./client";
 import {
   departments,
@@ -602,4 +603,60 @@ export async function recordCardPayment(
     });
     return { invoiceId: invoice.id, outcome: "paid" as const };
   });
+}
+
+// ---------------------------------------------------------------- ledger
+
+/**
+ * Sent and paid invoices issued in [from, to], with net cents summed per
+ * ledger code in SQL (one row per invoice and code).
+ */
+export async function listPostedInvoices(
+  db: Database,
+  organisationId: string,
+  from: string,
+  to: string,
+): Promise<PostedInvoice[]> {
+  const rows = await db
+    .select({
+      id: invoices.id,
+      number: invoices.number,
+      issuedOn: invoices.issuedOn,
+      departmentName: departments.name,
+      taxCents: invoices.taxCents,
+      ledgerCode: invoiceLines.ledgerCode,
+      netCents: sql<string>`sum(${invoiceLines.amountCents})`,
+    })
+    .from(invoices)
+    .innerJoin(departments, eq(departments.id, invoices.departmentId))
+    .innerJoin(invoiceLines, eq(invoiceLines.invoiceId, invoices.id))
+    .where(
+      and(
+        eq(invoices.organisationId, organisationId),
+        inArray(invoices.status, ["sent", "paid"]),
+        gte(invoices.issuedOn, from),
+        lte(invoices.issuedOn, to),
+      ),
+    )
+    .groupBy(invoices.id, invoiceLines.ledgerCode)
+    .orderBy(asc(invoices.issuedOn), asc(invoices.id), asc(invoiceLines.ledgerCode));
+
+  const byInvoice = new Map<number, PostedInvoice>();
+  for (const r of rows) {
+    let invoice = byInvoice.get(r.id);
+    if (!invoice) {
+      invoice = {
+        id: r.id,
+        number: r.number!,
+        issuedOn: r.issuedOn!,
+        departmentName: r.departmentName,
+        taxCents: r.taxCents,
+        byLedger: [],
+      };
+      byInvoice.set(r.id, invoice);
+    }
+    // SUM() arrives as a DECIMAL string from mysql2.
+    invoice.byLedger.push({ ledgerCode: r.ledgerCode, netCents: Number(r.netCents) });
+  }
+  return [...byInvoice.values()];
 }

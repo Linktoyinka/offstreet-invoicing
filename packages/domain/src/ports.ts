@@ -16,6 +16,7 @@ import type {
 } from "./read-models";
 import type { OpenInvoice } from "./aging";
 import type { CardPayment } from "./card-payment";
+import type { PostedInvoice } from "./ledger-export";
 import type { InvoiceGrouping, Organisation } from "./types";
 
 /** Which implementation is behind the ports; reported by the health query. */
@@ -48,6 +49,8 @@ export interface InvoicingReads {
   getInvoice(organisationId: string, invoiceId: number): Promise<InvoiceDetail | null>;
   /** Sent, unpaid invoices: the input to the aging report. */
   listOpenInvoices(organisationId: string): Promise<OpenInvoice[]>;
+  /** Invoices sent or paid with an issue date in [from, to], with net cents per ledger code. */
+  listPostedInvoices(organisationId: string, from: string, to: string): Promise<PostedInvoice[]>;
   /** The invoice behind a public pay link, or null. */
   getInvoiceByPayToken(payToken: string): Promise<InvoiceDetail | null>;
 }

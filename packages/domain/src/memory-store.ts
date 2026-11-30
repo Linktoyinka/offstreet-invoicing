@@ -6,6 +6,7 @@ import {
   type DraftablePermit,
 } from "./invoicing";
 import type { OpenInvoice } from "./aging";
+import type { PostedInvoice } from "./ledger-export";
 import { acceptsCardPayment, checkCardPayment, newPayToken, payUrl } from "./card-payment";
 import {
   assertEmail,
@@ -225,6 +226,32 @@ export class MemoryStore implements InvoicingReads, InvoicingWrites {
         .filter((e) => e.invoiceId === invoice.id)
         .map(({ to, subject, body, createdAt }) => ({ to, subject, body, createdAt })),
     };
+  }
+
+  async listPostedInvoices(organisationId: string, from: string, to: string): Promise<PostedInvoice[]> {
+    return this.invoices
+      .filter(
+        (i) =>
+          i.organisationId === organisationId &&
+          (i.status === "sent" || i.status === "paid") &&
+          i.issuedOn !== null &&
+          i.issuedOn >= from &&
+          i.issuedOn <= to,
+      )
+      .map((i) => {
+        const byLedger = new Map<string, number>();
+        for (const line of this.invoiceLines.filter((l) => l.invoiceId === i.id)) {
+          byLedger.set(line.ledgerCode, (byLedger.get(line.ledgerCode) ?? 0) + line.amountCents);
+        }
+        return {
+          id: i.id,
+          number: i.number!,
+          issuedOn: i.issuedOn!,
+          departmentName: this.data.departments.find((d) => d.id === i.departmentId)!.name,
+          taxCents: i.taxCents,
+          byLedger: [...byLedger].map(([ledgerCode, netCents]) => ({ ledgerCode, netCents })),
+        };
+      });
   }
 
   async getInvoiceByPayToken(payToken: string): Promise<InvoiceDetail | null> {

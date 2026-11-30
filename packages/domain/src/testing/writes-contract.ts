@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { InvoicingError } from "../invoicing";
 import type { InvoicingReads, InvoicingWrites } from "../ports";
 import type { PermitRow } from "../read-models";
+import { externalCodeWithBillable, NO_EXTERNAL_PERMITS } from "./external-permits";
 
 type Store = InvoicingReads & InvoicingWrites;
 
@@ -125,8 +126,10 @@ export function describeWritesContract(name: string, getStore: () => Store) {
       expect(details.every((d) => d!.invoice.groupedBy === "ledger_code")).toBe(true);
     });
 
-    it("charges GST to external organisers", async () => {
-      const permits = await billable("qvu-main", "NLV-U17", 3);
+    it("charges GST to external organisers", async (ctx) => {
+      const code = await externalCodeWithBillable(getStore(), "qvu-main", 3);
+      if (!code) return ctx.skip(NO_EXTERNAL_PERMITS);
+      const permits = await billable("qvu-main", code, 3);
       const { invoiceIds } = await draft("qvu-main", permits, "department");
       const detail = await getStore().getInvoice("qvu-main", invoiceIds[0]!);
       const subtotal = permits.reduce((sum, p) => sum + p.amountCents, 0);

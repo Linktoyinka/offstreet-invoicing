@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ArrowRightIcon } from "@/components/icons";
 import { InvoiceList } from "@/components/invoices/invoice-list";
+import { LedgerExportButton } from "@/components/invoices/ledger-export";
 import { OrgName } from "@/components/shell/org-text";
 
 export const metadata: Metadata = { title: "Invoices" };
@@ -17,13 +18,16 @@ export default function InvoicesPage() {
             Bill departments and event organisers at <OrgName /> for the permits they issued.
           </p>
         </div>
-        <Link
-          href="/permits"
-          className="inline-flex min-h-10 items-center gap-2 rounded-md bg-primary-600 px-4 font-bold text-white hover:bg-primary-700"
-        >
-          Open permit list
-          <ArrowRightIcon width={16} height={16} />
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <LedgerExportButton />
+          <Link
+            href="/permits"
+            className="inline-flex min-h-10 items-center gap-2 rounded-md bg-primary-600 px-4 font-bold text-white hover:bg-primary-700"
+          >
+            Open permit list
+            <ArrowRightIcon width={16} height={16} />
+          </Link>
+        </div>
       </div>
       <Suspense>
         <InvoiceList />
