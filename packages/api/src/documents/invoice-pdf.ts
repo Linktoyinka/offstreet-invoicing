@@ -37,6 +37,30 @@ function fit(text: string, font: PDFFont, size: number, width: number): string {
   return `${cut.trimEnd()}...`;
 }
 
+/** Splits text into lines that fit `width`, breaking at spaces (or anywhere for long words). */
+function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
+  const words = safe(text).split(" ");
+  const lines: string[] = [];
+  let current = "";
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, size) <= width) {
+      current = candidate;
+      continue;
+    }
+    if (current) lines.push(current);
+    current = word;
+    while (font.widthOfTextAtSize(current, size) > width && current.length > 1) {
+      let cut = current.length - 1;
+      while (cut > 1 && font.widthOfTextAtSize(current.slice(0, cut), size) > width) cut--;
+      lines.push(current.slice(0, cut));
+      current = current.slice(cut);
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
+
 interface Fonts {
   regular: PDFFont;
   bold: PDFFont;
@@ -104,34 +128,36 @@ export async function renderInvoicePdf(detail: InvoiceDetail): Promise<Uint8Arra
 
     if (first) {
       const col = (PAGE.width - 2 * MARGIN) / 3;
+      /** Draws a titled block, wrapping long rows; returns how many text lines it used. */
       const block = (x: number, title: string, rows: string[]) => {
         text(page, title, x, y, fonts.bold, 8, MUTED);
-        rows.forEach((row, i) =>
-          text(
-            page,
-            fit(row, i === 0 ? fonts.bold : fonts.regular, 9.5, col - 12),
-            x,
-            y - 14 - i * 12.5,
-            i === 0 ? fonts.bold : fonts.regular,
-            9.5,
-          ),
-        );
+        let used = 0;
+        rows.forEach((row, i) => {
+          const font = i === 0 ? fonts.bold : fonts.regular;
+          for (const part of wrap(row, font, 9.5, col - 14)) {
+            text(page, part, x, y - 14 - used * 12.5, font, 9.5);
+            used++;
+          }
+        });
+        return used;
       };
-      block(MARGIN, "BILL TO", [
-        department.name,
-        `Attn: ${department.contactName}`,
-        department.contactEmail,
-        ...(department.kind === "external" ? ["External organiser"] : []),
-      ]);
-      block(MARGIN + col, "REMIT TO", org.remitTo.split("\n"));
-      block(MARGIN + 2 * col, "DETAILS", [
-        `Issued: ${invoice.issuedOn ? day(invoice.issuedOn) : "Not yet issued"}`,
-        `Due: ${invoice.dueOn ? day(invoice.dueOn) : `Net ${org.paymentTermsDays} days`}`,
-        `Service: ${day(invoice.periodStart)} to ${day(invoice.periodEnd)}`,
-        `Ledger code: ${detail.ledgerCode ?? "per line"}`,
-        ...(org.gstNumber && invoice.taxRateBps > 0 ? [`GST no. ${org.gstNumber}`] : []),
-      ]);
-      y -= 14 + 5 * 12.5 + 18;
+      const heights = [
+        block(MARGIN, "BILL TO", [
+          department.name,
+          `Attn: ${department.contactName}`,
+          department.contactEmail,
+          ...(department.kind === "external" ? ["External organiser"] : []),
+        ]),
+        block(MARGIN + col, "REMIT TO", org.remitTo.split("\n")),
+        block(MARGIN + 2 * col, "DETAILS", [
+          `Issued ${invoice.issuedOn ? day(invoice.issuedOn) : "when sent"}`,
+          `Due ${invoice.dueOn ? day(invoice.dueOn) : `net ${org.paymentTermsDays} days`}`,
+          `Service ${day(invoice.periodStart)} to ${day(invoice.periodEnd)}`,
+          `Ledger code ${detail.ledgerCode ?? "per line"}`,
+          ...(org.gstNumber && invoice.taxRateBps > 0 ? [`GST no. ${org.gstNumber}`] : []),
+        ]),
+      ];
+      y -= 14 + Math.max(...heights) * 12.5 + 16;
     }
 
     // Table header
