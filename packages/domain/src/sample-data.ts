@@ -76,7 +76,10 @@ function plate(random: Random): { plate: string; region: string } {
   if (roll < 0.86) return { plate: `${chars(random, LETTERS, 3)}-${chars(random, DIGITS, 4)}`, region: "AB" };
   if (roll < 0.94) return { plate: `${chars(random, LETTERS, 3)} ${chars(random, DIGITS, 3)}`, region: "MB" };
   if (roll < 0.98) return { plate: `${chars(random, LETTERS, 4)} ${chars(random, DIGITS, 3)}`, region: "ON" };
-  return { plate: `${chars(random, DIGITS, 1)}${chars(random, LETTERS, 3)}${chars(random, DIGITS, 3)}`, region: "ND" };
+  return {
+    plate: `${chars(random, DIGITS, 1)}${chars(random, LETTERS, 3)}${chars(random, DIGITS, 3)}`,
+    region: "ND",
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -553,7 +556,9 @@ export function buildSampleData(): SampleDataset {
     const departmentsByName = new Map<string, Department>();
     const ledgerByDepartment = new Map<number, LedgerCode>();
 
-    const addPermit = (fields: Omit<Permit, "id" | "organisationId" | "confirmationNumber" | "plate" | "region">) => {
+    const addPermit = (
+      fields: Omit<Permit, "id" | "organisationId" | "confirmationNumber" | "plate" | "region">,
+    ) => {
       let confirmationNumber: string;
       do confirmationNumber = `${org.invoicePrefix.slice(0, 2)}${chars(random, CONFIRMATION_ALPHABET, 6)}`;
       while (usedConfirmations.has(confirmationNumber));
@@ -615,7 +620,9 @@ export function buildSampleData(): SampleDataset {
             if (random() < perDay - count) count++;
             for (let i = 0; i < count; i++) {
               const startHour = between(random, 7, 15);
-              const startsAt = new Date(day.getTime() + startHour * 3_600_000 + between(random, 0, 3) * 900_000);
+              const startsAt = new Date(
+                day.getTime() + startHour * 3_600_000 + between(random, 0, 3) * 900_000,
+              );
               const days = r.days ? between(random, r.days[0], r.days[1]) : 1;
               const endsAt =
                 days > 1

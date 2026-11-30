@@ -6,7 +6,9 @@ const data = buildSampleData();
 describe("sample data", () => {
   it("is deterministic", () => {
     const again = buildSampleData();
-    expect(again.permits.map((p) => p.confirmationNumber)).toEqual(data.permits.map((p) => p.confirmationNumber));
+    expect(again.permits.map((p) => p.confirmationNumber)).toEqual(
+      data.permits.map((p) => p.confirmationNumber),
+    );
     expect(again.permits.reduce((sum, p) => sum + p.amountCents, 0)).toBe(
       data.permits.reduce((sum, p) => sum + p.amountCents, 0),
     );
@@ -41,7 +43,8 @@ describe("sample data", () => {
       expect(Number.isInteger(permit.amountCents) && permit.amountCents > 0).toBe(true);
       expect(permit.endsAt.getTime()).toBeGreaterThan(permit.startsAt.getTime());
       if (permit.status === "active") expect(permit.endsAt.getTime()).toBeGreaterThan(SAMPLE_AS_OF.getTime());
-      if (permit.status === "expired") expect(permit.endsAt.getTime()).toBeLessThanOrEqual(SAMPLE_AS_OF.getTime());
+      if (permit.status === "expired")
+        expect(permit.endsAt.getTime()).toBeLessThanOrEqual(SAMPLE_AS_OF.getTime());
       expect(permit.invoiceId).toBeNull();
     }
     const voided = data.permits.filter((p) => p.status === "voided").length;
