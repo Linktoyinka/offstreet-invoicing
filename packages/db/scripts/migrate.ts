@@ -1,11 +1,11 @@
 import { fileURLToPath } from "node:url";
 import { migrate } from "drizzle-orm/mysql2/migrator";
 import { createDatabase } from "../src/client";
-import { requireDatabaseUrl } from "../src/env";
+import { databaseCaCert, requireDatabaseUrl } from "../src/env";
 import { describeDbError, withRetry } from "./retry";
 
 async function main() {
-  const handle = createDatabase(requireDatabaseUrl());
+  const handle = createDatabase(requireDatabaseUrl(), databaseCaCert());
   const migrationsFolder = fileURLToPath(new URL("../drizzle", import.meta.url));
 
   try {

@@ -9,7 +9,7 @@ export interface ConnectionSettings {
   password: string;
   database: string;
   /** Present when the URL asks for TLS. Certificates are always verified. */
-  ssl?: { rejectUnauthorized: true };
+  ssl?: { rejectUnauthorized: true; ca?: string };
 }
 
 /**
@@ -17,7 +17,7 @@ export interface ConnectionSettings {
  * options. mysql2 does not understand `ssl-mode`, so it is mapped to an
  * explicit TLS setting here instead of being passed through.
  */
-export function parseDatabaseUrl(url: string): ConnectionSettings {
+export function parseDatabaseUrl(url: string, caCert?: string): ConnectionSettings {
   let parsed: URL;
   try {
     parsed = new URL(url);
@@ -40,13 +40,29 @@ export function parseDatabaseUrl(url: string): ConnectionSettings {
     user: decodeURIComponent(parsed.username),
     password: decodeURIComponent(parsed.password),
     database,
-    ...(TLS_MODES_REQUIRING_TLS.has(sslMode) ? { ssl: { rejectUnauthorized: true as const } } : {}),
+    ...(TLS_MODES_REQUIRING_TLS.has(sslMode)
+      ? { ssl: { rejectUnauthorized: true as const, ...(caCert ? { ca: normalisePem(caCert) } : {}) } }
+      : {}),
   };
 }
 
-export function poolOptions(url: string): PoolOptions {
+/**
+ * Managed MySQL services such as Aiven sign server certificates with a
+ * per-project CA that is not in Node's trust store. Pass that CA (PEM) so the
+ * certificate can still be verified. Env files often hold it on one line with
+ * literal "\n" sequences; those are turned back into newlines.
+ */
+export function normalisePem(pem: string): string {
+  const text = pem.replaceAll("\\n", "\n");
+  if (!text.includes("-----BEGIN CERTIFICATE-----")) {
+    throw new Error("DATABASE_CA_CERT must be a PEM certificate");
+  }
+  return `${text.trim()}\n`;
+}
+
+export function poolOptions(url: string, caCert?: string): PoolOptions {
   return {
-    ...parseDatabaseUrl(url),
+    ...parseDatabaseUrl(url, caCert),
     // Store and read DATETIME as UTC regardless of the server's zone.
     timezone: "Z",
     connectionLimit: 5,

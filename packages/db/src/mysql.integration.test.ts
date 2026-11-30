@@ -9,7 +9,7 @@ describe.skipIf(!url)("MySQL (integration)", () => {
   let handle: DatabaseHandle;
 
   beforeAll(() => {
-    handle = createDatabase(url!);
+    handle = createDatabase(url!, process.env.DATABASE_CA_CERT || undefined);
   });
 
   afterAll(async () => {

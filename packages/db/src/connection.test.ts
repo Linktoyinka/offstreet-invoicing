@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDatabaseUrl, poolOptions } from "./connection";
+import { normalisePem, parseDatabaseUrl, poolOptions } from "./connection";
 
 describe("parseDatabaseUrl", () => {
   it("maps ssl-mode=REQUIRED to verified TLS", () => {
@@ -32,5 +32,24 @@ describe("parseDatabaseUrl", () => {
 describe("poolOptions", () => {
   it("pins the session time zone to UTC", () => {
     expect(poolOptions("mysql://u:p@h/db").timezone).toBe("Z");
+  });
+});
+
+describe("CA certificate", () => {
+  const pem = ["-----BEGIN CERTIFICATE-----", "MIIBfake", "-----END CERTIFICATE-----"].join("\n");
+
+  it("accepts a PEM written on one line with escaped newlines", () => {
+    const oneLine = pem.replaceAll("\n", "\\n");
+    expect(oneLine).not.toContain("\n");
+    expect(normalisePem(oneLine)).toBe(`${pem}\n`);
+  });
+
+  it("is attached to the TLS settings, which keep verification on", () => {
+    const settings = parseDatabaseUrl("mysql://u:p@h:1/db?ssl-mode=REQUIRED", pem);
+    expect(settings.ssl).toEqual({ rejectUnauthorized: true, ca: `${pem}\n` });
+  });
+
+  it("rejects something that is not a certificate", () => {
+    expect(() => normalisePem("not a cert")).toThrow(/PEM certificate/);
   });
 });

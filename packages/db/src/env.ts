@@ -17,3 +17,8 @@ export function requireDatabaseUrl(): string {
   if (!url) throw new Error("DATABASE_URL is not set. Add it to .env.local at the repo root.");
   return url;
 }
+
+/** Optional PEM for a managed service's private CA (see `normalisePem`). */
+export function databaseCaCert(): string | undefined {
+  return process.env.DATABASE_CA_CERT || undefined;
+}

@@ -12,8 +12,8 @@ export interface DatabaseHandle {
   close(): Promise<void>;
 }
 
-export function createDatabase(url: string): DatabaseHandle {
-  const pool = mysql.createPool(poolOptions(url));
+export function createDatabase(url: string, caCert?: string): DatabaseHandle {
+  const pool = mysql.createPool(poolOptions(url, caCert));
   const db = drizzle(pool, { schema, mode: "default" });
   return { db, pool, close: () => pool.end() };
 }
