@@ -1,16 +1,24 @@
+import { MemoryStore, type InvoicingReads, type InvoicingWrites } from "@offstreet/domain";
+
 /**
  * Per-request context handed to every procedure.
  *
- * The clock is injected rather than read from `Date` directly so that
- * queries (and later, invoice due dates and aging buckets) can be tested
- * against a fixed point in time.
+ * - `reads` and `writes` are the storage ports. Query procedures only ever
+ *   see `reads`; command procedures only see `writes` (see `trpc.ts`).
+ * - The clock is injected rather than read from `Date` directly so due dates
+ *   and aging buckets can be tested against a fixed moment.
  */
 export interface Context {
+  reads: InvoicingReads;
+  writes: InvoicingWrites;
   now: () => Date;
 }
 
 export function createContext(overrides: Partial<Context> = {}): Context {
+  const store = new MemoryStore();
   return {
+    reads: store,
+    writes: store,
     now: () => new Date(),
     ...overrides,
   };

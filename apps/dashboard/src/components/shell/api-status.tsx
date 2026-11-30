@@ -15,8 +15,17 @@ export function ApiStatus() {
   const health = useQuery({ ...trpc.health.queryOptions(), refetchInterval: 60_000 });
 
   let text = "Checking API";
-  if (health.isError) text = "API unreachable";
-  else if (health.data) text = `API connected, checked ${timeFormat.format(health.data.checkedAt)}`;
+  if (health.isError) {
+    text = "API unreachable";
+  } else if (health.data) {
+    const at = timeFormat.format(health.data.checkedAt);
+    const storage = {
+      ok: "MySQL connected",
+      unreachable: "MySQL unreachable",
+      memory: "Sample data in memory",
+    }[health.data.dependencies.database];
+    text = `${storage}, checked ${at}`;
+  }
 
   return (
     <p role="status" className="text-xs text-neutral-500">
