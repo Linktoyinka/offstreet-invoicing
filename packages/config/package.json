@@ -9,7 +9,11 @@
     "./tsconfig/nextjs.json": "./tsconfig/nextjs.json",
     "./eslint/base": "./eslint/base.js",
     "./eslint/next": "./eslint/next.js",
-    "./prettier": "./prettier.json"
+    "./prettier": "./prettier.json",
+    "./vitest": {
+      "types": "./vitest.d.ts",
+      "default": "./vitest.js"
+    }
   },
   "dependencies": {
     "@eslint/js": "^9.39.5",
