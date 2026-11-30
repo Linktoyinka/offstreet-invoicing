@@ -149,6 +149,19 @@ export interface InvoiceDetail {
   ledgerCode: string | null;
   lines: InvoiceLineRow[];
   activity: InvoiceActivityRow[];
+  /** Emails recorded for this invoice, oldest first. */
+  emails: OutboxEmail[];
+}
+
+/**
+ * An email the app would deliver. The concept has no mail provider, so
+ * messages are stored in an outbox table and shown in the UI instead.
+ */
+export interface OutboxEmail {
+  to: string;
+  subject: string;
+  body: string;
+  createdAt: Date;
 }
 
 /** "QVU-2026-0007", or "Draft 12" before a number is allocated. */

@@ -10,6 +10,8 @@ const errorCodes: Record<InvoicingError["code"], TRPCError["code"]> = {
   invoice_not_found: "NOT_FOUND",
   not_a_draft: "CONFLICT",
   line_not_found: "NOT_FOUND",
+  invalid_status: "CONFLICT",
+  invalid_input: "BAD_REQUEST",
 };
 
 /**

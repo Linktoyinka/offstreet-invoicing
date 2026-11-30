@@ -67,6 +67,22 @@ export interface InvoiceCommand extends CommandMeta {
   invoiceId: number;
 }
 
+export interface SendInvoiceCommand extends InvoiceCommand {
+  /** Defaults to the department's billing contact. */
+  to?: string;
+}
+
+export interface MarkPaidCommand extends InvoiceCommand {
+  /** Local day the money arrived, `YYYY-MM-DD`. */
+  paidOn: string;
+  /** Journal entry, cheque or card payment reference. */
+  reference: string;
+}
+
+export interface VoidInvoiceCommand extends InvoiceCommand {
+  reason: string;
+}
+
 /**
  * Everything a command may do. Each method is one state change that either
  * fully happens or does not (one transaction in MySQL). Methods are added
@@ -84,4 +100,14 @@ export interface InvoicingWrites {
   removeDraftLine(command: DraftLineCommand): Promise<{ remainingLines: number }>;
   /** Deletes a draft and frees its permits. Sent invoices are voided instead, never deleted. */
   discardDraft(command: InvoiceCommand): Promise<void>;
+  /**
+   * Issues a draft: allocates the next number for the organisation and year
+   * (under a row lock in MySQL), sets issue and due dates, and records the
+   * email in the outbox.
+   */
+  sendInvoice(command: SendInvoiceCommand): Promise<{ number: string }>;
+  /** Records payment of a sent invoice. */
+  markInvoicePaid(command: MarkPaidCommand): Promise<void>;
+  /** Cancels a sent invoice. Its number is kept; its permits can be billed again. */
+  voidInvoice(command: VoidInvoiceCommand): Promise<void>;
 }
