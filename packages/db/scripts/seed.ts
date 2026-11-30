@@ -1,15 +1,17 @@
-import { buildSampleData } from "@offstreet/domain";
+import { applySampleHistory, buildSampleData } from "@offstreet/domain";
 import { sql } from "drizzle-orm";
 import type { MySqlTable } from "drizzle-orm/mysql-core";
 import { createDatabase, type Database } from "../src/client";
 import { requireDatabaseEnv } from "../src/env";
+import { MysqlStore } from "../src/mysql-store";
 import * as schema from "../src/schema";
 import { describeDbError, withRetry } from "./retry";
 
 /**
  * Replaces everything in the database with the sample dataset. Tables are
  * emptied child-first and filled parent-first inside one transaction, so a
- * failed seed leaves the previous data in place.
+ * failed seed leaves the previous data in place. The sample invoicing
+ * history is then replayed on top.
  */
 const CHUNK = 400;
 
@@ -25,6 +27,7 @@ async function seed(db: Database) {
   await db.transaction(async (tx) => {
     // DELETE rather than TRUNCATE: TRUNCATE commits implicitly in MySQL.
     for (const table of [
+      schema.emailOutbox,
       schema.invoiceActivity,
       schema.invoiceLines,
       schema.invoiceNumberSequences,
@@ -47,6 +50,10 @@ async function seed(db: Database) {
     await insertInChunks(tx, schema.permits, data.permits);
   });
 
+  // Then the invoicing history, through the same commands the app uses, so
+  // numbers, dates, emails and activity are exactly what the app produces.
+  const invoices = await applySampleHistory(new MysqlStore(db));
+
   const [counts] = await db.execute(sql`
     select
       (select count(*) from organisations) as organisations,
@@ -55,7 +62,7 @@ async function seed(db: Database) {
       (select count(*) from events) as events,
       (select count(*) from permits) as permits
   `);
-  return counts;
+  return { ...(counts as unknown as Record<string, unknown>[])[0], invoices: invoices.length };
 }
 
 async function main() {

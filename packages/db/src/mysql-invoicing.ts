@@ -10,6 +10,7 @@ import {
   requireText,
   startOfDayIn,
   type MarkPaidCommand,
+  type OpenInvoice,
   type SendInvoiceCommand,
   type VoidInvoiceCommand,
   draftedDetail,
@@ -519,4 +520,25 @@ export async function voidInvoice(db: Database, command: VoidInvoiceCommand): Pr
       detail: reason,
     });
   });
+}
+
+/** Sent, unpaid invoices for the aging report, soonest due first. */
+export async function listOpenInvoices(db: Database, organisationId: string): Promise<OpenInvoice[]> {
+  const rows = await db
+    .select({
+      id: invoices.id,
+      number: invoices.number,
+      departmentId: departments.id,
+      departmentName: departments.name,
+      departmentKind: departments.kind,
+      issuedOn: invoices.issuedOn,
+      dueOn: invoices.dueOn,
+      totalCents: invoices.totalCents,
+    })
+    .from(invoices)
+    .innerJoin(departments, eq(departments.id, invoices.departmentId))
+    .where(and(eq(invoices.organisationId, organisationId), eq(invoices.status, "sent")))
+    .orderBy(asc(invoices.dueOn), asc(invoices.id));
+  // Sent invoices always have a number and dates; the columns are nullable only for drafts.
+  return rows.map((r) => ({ ...r, number: r.number!, issuedOn: r.issuedOn!, dueOn: r.dueOn! }));
 }
