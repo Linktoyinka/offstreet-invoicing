@@ -10,6 +10,7 @@ import { buttonStyles, Modal } from "@/components/ui/modal";
 import { formatCalendarDay, formatDay, formatTime, plural } from "@/lib/format";
 import { useTRPC } from "@/trpc/client";
 import { LifecycleActions } from "./lifecycle-actions";
+import { PayLink } from "./pay-link";
 import { InvoiceStatusText } from "./status";
 
 const activityLabels: Record<Detail["activity"][number]["kind"], string> = {
@@ -132,6 +133,8 @@ function InvoiceBody({ data }: { data: Detail }) {
         </p>
       )}
 
+      <PayLink detail={data} />
+
       <section aria-label="Invoice" className="rounded-lg border border-neutral-100 bg-white">
         <div className="grid gap-6 border-b border-neutral-100 p-5 sm:grid-cols-3">
           <Block title="Bill to">
@@ -169,7 +172,12 @@ function InvoiceBody({ data }: { data: Detail }) {
           </Block>
         </div>
 
-        <div className="relative overflow-x-auto">
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label="Invoice lines, scrolls sideways"
+          className="relative overflow-x-auto"
+        >
           <table className="w-full min-w-[44rem] text-left">
             <caption className="sr-only">{plural(lines.length, "line")}</caption>
             <thead className="border-b border-neutral-100 bg-neutral-50 text-xs text-neutral-500">
