@@ -60,5 +60,19 @@ export function describeHistoryContract(name: string, getReads: () => InvoicingR
       expect(detail.activity.map((a) => a.kind)).toEqual(["drafted", "sent", "paid"]);
       expect(detail.emails).toHaveLength(1);
     });
+
+    it("lists posted invoices for the ledger export, nets adding up to each subtotal", async () => {
+      const reads = getReads();
+      const september = await reads.listPostedInvoices("qvu-main", "2026-09-01", "2026-09-30");
+      expect(september.map((i) => i.number).sort()).toEqual(["QVU-2026-0001", "QVU-2026-0002"]);
+      const ces = september.find((i) => i.number === "QVU-2026-0002")!;
+      expect(ces.byLedger.map((l) => l.ledgerCode).sort()).toEqual(["1-30500-6140", "1-30510-6140"]);
+      const detail = (await reads.getInvoice("qvu-main", ces.id))!;
+      expect(ces.byLedger.reduce((sum, l) => sum + l.netCents, 0)).toBe(detail.invoice.subtotalCents);
+
+      const autumn = await reads.listPostedInvoices("qvu-main", "2026-09-01", "2026-11-30");
+      expect(autumn.length).toBeGreaterThanOrEqual(7);
+      expect(await reads.listPostedInvoices("wrh", "2026-12-01", "2026-12-31")).toEqual([]);
+    });
   });
 }
