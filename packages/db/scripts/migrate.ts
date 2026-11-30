@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { migrate } from "drizzle-orm/mysql2/migrator";
 import { createDatabase } from "../src/client";
 import { requireDatabaseUrl } from "../src/env";
-import { withRetry } from "./retry";
+import { describeDbError, withRetry } from "./retry";
 
 async function main() {
   const handle = createDatabase(requireDatabaseUrl());
@@ -17,6 +17,6 @@ async function main() {
 }
 
 main().catch((error: unknown) => {
-  console.error("Migration failed:", error instanceof Error ? error.message : error);
+  console.error(`Migration failed: ${describeDbError(error)}`);
   process.exit(1);
 });
