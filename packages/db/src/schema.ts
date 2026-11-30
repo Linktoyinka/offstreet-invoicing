@@ -8,6 +8,7 @@ import {
   mysqlTable,
   primaryKey,
   smallint,
+  text,
   timestamp,
   uniqueIndex,
   varchar,
@@ -217,4 +218,23 @@ export const invoiceActivity = mysqlTable(
     detail: varchar("detail", { length: 300 }),
   },
   (t) => [index("invoice_activity_invoice_idx").on(t.invoiceId, t.occurredAt)],
+);
+
+/**
+ * Emails the app would deliver. There is no mail provider in the concept,
+ * so sending an invoice stores its email here and the UI shows it.
+ */
+export const emailOutbox = mysqlTable(
+  "email_outbox",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    invoiceId: int("invoice_id")
+      .notNull()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+    to: varchar("to_address", { length: 190 }).notNull(),
+    subject: varchar("subject", { length: 300 }).notNull(),
+    body: text("body").notNull(),
+    createdAt: utc("created_at").notNull(),
+  },
+  (t) => [index("email_outbox_invoice_idx").on(t.invoiceId)],
 );

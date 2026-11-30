@@ -1,5 +1,10 @@
 import { buildSampleData, InvoicingError } from "@offstreet/domain";
-import { describeReadsContract, describeWritesContract } from "@offstreet/domain/testing";
+import {
+  describeLifecycleContract,
+  describeReadsContract,
+  describeWritesContract,
+} from "@offstreet/domain/testing";
+import { purgeIssuedInvoicesForTests } from "./test-purge";
 import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDatabase, type DatabaseHandle } from "./client";
@@ -41,6 +46,7 @@ describe.skipIf(!url)("MySQL (integration)", () => {
       "invoice_lines",
       "invoice_number_sequences",
       "invoice_activity",
+      "email_outbox",
     ]) {
       expect(names).toContain(table);
     }
@@ -75,6 +81,31 @@ describe.skipIf(!url)("MysqlStore", () => {
 
   describeReadsContract("MysqlStore", () => store);
   describeWritesContract("MysqlStore", () => store);
+  describeLifecycleContract("MysqlStore", () => store, {
+    purge: (organisationId, invoiceIds) => purgeIssuedInvoicesForTests(handle.db, organisationId, invoiceIds),
+  });
+
+  it("gives two invoices sent at the same moment consecutive, distinct numbers", async () => {
+    const options = await store.permitFilterOptions("qvu-mj");
+    const code = options.referenceCodes.find((r) => r.code === "CE-EVENING")!;
+    const page = await store.listPermits(
+      { organisationId: "qvu-mj", referenceCodeId: code.id, billing: "billable" },
+      1,
+      2,
+    );
+    const meta = { organisationId: "qvu-mj", actor: "Race test", now: new Date() };
+    const drafts = await Promise.all(
+      page.rows.map((row) => store.draftInvoices({ ...meta, permitIds: [row.id], groupBy: "department" })),
+    );
+    const ids = drafts.map((d) => d.invoiceIds[0]!);
+    try {
+      const sent = await Promise.all(ids.map((invoiceId) => store.sendInvoice({ ...meta, invoiceId })));
+      const sequence = sent.map((s) => Number(s.number.slice(-4))).sort((a, b) => a - b);
+      expect(sequence[1]).toBe(sequence[0]! + 1);
+    } finally {
+      await purgeIssuedInvoicesForTests(handle.db, "qvu-mj", ids);
+    }
+  });
 
   it("lets only one of two concurrent drafts bill the same permits", async () => {
     const options = await store.permitFilterOptions("qvu-mj");

@@ -5,11 +5,22 @@ import {
   unavailableReason,
   type DraftablePermit,
 } from "./invoicing";
+import {
+  assertEmail,
+  assertPaidOn,
+  assertTransition,
+  formatInvoiceNumber,
+  invoiceEmail,
+  issueDates,
+} from "./lifecycle";
 import { calculateTotals } from "./money";
 import type {
   DraftInvoicesCommand,
   DraftLineCommand,
   InvoiceCommand,
+  MarkPaidCommand,
+  SendInvoiceCommand,
+  VoidInvoiceCommand,
   InvoicingReads,
   InvoicingWrites,
 } from "./ports";
@@ -18,6 +29,7 @@ import {
   normaliseSearch,
   type DraftPreview,
   type InvoiceActivityRow,
+  type OutboxEmail,
   type InvoiceDetail,
   type InvoiceFilter,
   type InvoicePage,
@@ -58,6 +70,9 @@ export class MemoryStore implements InvoicingReads, InvoicingWrites {
   protected readonly activity: (InvoiceActivityRow & { invoiceId: number })[] = [];
   private nextInvoiceId = 1;
   private nextLineId = 1;
+  /** Next invoice number per `organisation|year`. */
+  private readonly sequences = new Map<string, number>();
+  protected readonly outbox: (OutboxEmail & { invoiceId: number })[] = [];
 
   /** Starts from a copy of `data`, so tests can change it freely. */
   constructor(data: SampleDataset = emptyDataset()) {
@@ -195,6 +210,9 @@ export class MemoryStore implements InvoicingReads, InvoicingWrites {
       activity: this.activity
         .filter((a) => a.invoiceId === invoice.id)
         .map(({ kind, occurredAt, actor, detail }) => ({ kind, occurredAt, actor, detail })),
+      emails: this.outbox
+        .filter((e) => e.invoiceId === invoice.id)
+        .map(({ to, subject, body, createdAt }) => ({ to, subject, body, createdAt })),
     };
   }
 
@@ -275,7 +293,58 @@ export class MemoryStore implements InvoicingReads, InvoicingWrites {
     remove(this.invoices, (i) => i.id === invoice.id);
   }
 
+  async sendInvoice(command: SendInvoiceCommand): Promise<{ number: string }> {
+    const invoice = this.invoiceFor(command);
+    assertTransition(invoice, "send");
+    const org = this.organisation(invoice.organisationId);
+    const detail = (await this.getInvoice(org.id, invoice.id))!;
+    const to = assertEmail(command.to ?? detail.department.contactEmail);
+
+    const { issuedOn, dueOn, year } = issueDates(command.now, org.timezone, org.paymentTermsDays);
+    const key = `${org.id}|${year}`;
+    const sequence = this.sequences.get(key) ?? 1;
+    this.sequences.set(key, sequence + 1);
+    const number = formatInvoiceNumber(org.invoicePrefix, year, sequence);
+
+    Object.assign(invoice, { number, status: "sent", issuedOn, dueOn, sentAt: command.now, sentTo: to });
+    const email = invoiceEmail(detail, number, dueOn);
+    this.outbox.push({ invoiceId: invoice.id, to, ...email, createdAt: command.now });
+    this.log(invoice.id, command, "sent", `Emailed to ${to}`);
+    return { number };
+  }
+
+  async markInvoicePaid(command: MarkPaidCommand): Promise<void> {
+    const invoice = this.invoiceFor(command);
+    assertTransition(invoice, "pay");
+    const org = this.organisation(invoice.organisationId);
+    const paidOn = assertPaidOn(command.paidOn, invoice.issuedOn, calendarDayIn(command.now, org.timezone));
+    const reference = requireText(command.reference, "Enter the payment reference.", 80);
+    Object.assign(invoice, {
+      status: "paid",
+      paidAt: startOfDayIn(paidOn, org.timezone),
+      paymentReference: reference,
+    });
+    this.log(invoice.id, command, "paid", `Paid ${paidOn}, ref. ${reference}`);
+  }
+
+  async voidInvoice(command: VoidInvoiceCommand): Promise<void> {
+    const invoice = this.invoiceFor(command);
+    assertTransition(invoice, "void");
+    const reason = requireText(command.reason, "Say why the invoice is being voided.", 200);
+    Object.assign(invoice, { status: "void", voidedAt: command.now, voidReason: reason });
+    for (const permit of this.data.permits) if (permit.invoiceId === invoice.id) permit.invoiceId = null;
+    this.log(invoice.id, command, "voided", reason);
+  }
+
   // ---------------------------------------------------------------- helpers
+
+  protected invoiceFor(command: InvoiceCommand): Invoice {
+    const invoice = this.invoices.find(
+      (i) => i.id === command.invoiceId && i.organisationId === command.organisationId,
+    );
+    if (!invoice) throw new InvoicingError("invoice_not_found", "Invoice not found.");
+    return invoice;
+  }
 
   protected organisation(id: string): Organisation {
     const org = this.data.organisations.find((o) => o.id === id);
@@ -440,4 +509,11 @@ export function recalculated(
     periodStart: days[0]!,
     periodEnd: days[days.length - 1]!,
   };
+}
+
+/** Trims free text and rejects it when empty or too long. */
+export function requireText(value: string, message: string, max: number): string {
+  const text = value.trim();
+  if (!text || text.length > max) throw new InvoicingError("invalid_input", message);
+  return text;
 }

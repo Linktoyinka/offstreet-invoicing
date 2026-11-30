@@ -15,6 +15,13 @@
       "when": 1796041920331,
       "tag": "0001_drafts_without_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1796043833041,
+      "tag": "0002_email_outbox",
+      "breakpoints": true
     }
   ]
 }

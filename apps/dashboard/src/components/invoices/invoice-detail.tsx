@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCents, invoiceLabel, type InvoiceDetail as Detail } from "@offstreet/domain";
+import { calendarDayIn, formatCents, invoiceLabel, type InvoiceDetail as Detail } from "@offstreet/domain";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,7 @@ import { useOrganisation } from "@/components/shell/organisation";
 import { buttonStyles, Modal } from "@/components/ui/modal";
 import { formatCalendarDay, formatDay, formatTime, plural } from "@/lib/format";
 import { useTRPC } from "@/trpc/client";
+import { LifecycleActions } from "./lifecycle-actions";
 import { InvoiceStatusText } from "./status";
 
 const activityLabels: Record<Detail["activity"][number]["kind"], string> = {
@@ -106,24 +107,23 @@ function InvoiceBody({ data }: { data: Detail }) {
         <div>
           <h1 className="font-mono text-2xl font-medium tracking-tight">{invoiceLabel(invoice)}</h1>
           <p className="mt-1 text-neutral-700">
-            <InvoiceStatusText status={invoice.status} />
+            <InvoiceStatusText status={invoice.status} overdue={isOverdue(data)} />
             <span className="text-neutral-500">
               {" · "}
-              {isDraft
-                ? "Gets its number when sent"
-                : invoice.issuedOn
-                  ? `Issued ${formatCalendarDay(invoice.issuedOn)}`
-                  : ""}
+              {statusDetail(data)}
             </span>
           </p>
         </div>
-        {isDraft && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setConfirmDiscard(true)} className={buttonStyles.danger}>
-              Discard draft
-            </button>
-          </div>
-        )}
+        <LifecycleActions
+          detail={data}
+          extra={
+            isDraft ? (
+              <button type="button" onClick={() => setConfirmDiscard(true)} className={buttonStyles.danger}>
+                Discard draft
+              </button>
+            ) : null
+          }
+        />
       </div>
 
       {(removeLine.error || discard.error) && (
@@ -259,6 +259,31 @@ function InvoiceBody({ data }: { data: Detail }) {
         </ol>
       </section>
 
+      {data.emails.length > 0 && (
+        <section aria-labelledby="email-heading" className="mt-6">
+          <h2 id="email-heading" className="font-bold">
+            Email
+          </h2>
+          <p className="text-xs text-neutral-500">
+            Delivery is simulated in this concept; this is what was sent.
+          </p>
+          {data.emails.map((email, i) => (
+            <details key={i} className="mt-2 rounded-md border border-neutral-100 bg-white">
+              <summary className="cursor-pointer px-4 py-3">
+                <span className="font-semibold">{email.subject}</span>
+                <span className="block text-neutral-500">
+                  To {email.to}, {formatDay(email.createdAt, org.timezone)} at{" "}
+                  {formatTime(email.createdAt, org.timezone)}
+                </span>
+              </summary>
+              <pre className="border-t border-neutral-100 px-4 py-3 font-sans text-sm whitespace-pre-wrap text-neutral-700">
+                {email.body}
+              </pre>
+            </details>
+          ))}
+        </section>
+      )}
+
       {confirmDiscard && (
         <Modal
           title={`Discard ${invoiceLabel(invoice)}?`}
@@ -300,4 +325,25 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </div>
   );
+}
+
+function isOverdue({ invoice, organisation }: Detail): boolean {
+  return (
+    invoice.status === "sent" &&
+    invoice.dueOn !== null &&
+    invoice.dueOn < calendarDayIn(new Date(), organisation.timezone)
+  );
+}
+
+function statusDetail({ invoice, organisation }: Detail): string {
+  switch (invoice.status) {
+    case "draft":
+      return "Gets its number when sent";
+    case "sent":
+      return `Issued ${formatCalendarDay(invoice.issuedOn!)}, due ${formatCalendarDay(invoice.dueOn!)}`;
+    case "paid":
+      return `Paid ${formatCalendarDay(calendarDayIn(invoice.paidAt!, organisation.timezone))}, ref. ${invoice.paymentReference}`;
+    case "void":
+      return `Voided: ${invoice.voidReason}`;
+  }
 }

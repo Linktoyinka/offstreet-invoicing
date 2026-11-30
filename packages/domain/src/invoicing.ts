@@ -11,7 +11,9 @@ export class InvoicingError extends Error {
       | "too_many_permits"
       | "invoice_not_found"
       | "not_a_draft"
-      | "line_not_found",
+      | "line_not_found"
+      | "invalid_status"
+      | "invalid_input",
     message: string,
     /** Permit ids that caused `permits_unavailable`. */
     readonly permitIds: number[] = [],

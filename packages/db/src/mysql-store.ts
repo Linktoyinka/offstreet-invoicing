@@ -7,6 +7,9 @@ import {
   type DraftLineCommand,
   type DraftPreview,
   type InvoiceCommand,
+  type MarkPaidCommand,
+  type SendInvoiceCommand,
+  type VoidInvoiceCommand,
   type InvoiceDetail,
   type InvoiceFilter,
   type InvoiceGrouping,
@@ -204,6 +207,18 @@ export class MysqlStore implements InvoicingReads, InvoicingWrites {
 
   discardDraft(command: InvoiceCommand): Promise<void> {
     return invoicing.discardDraft(this.db, command);
+  }
+
+  sendInvoice(command: SendInvoiceCommand): Promise<{ number: string }> {
+    return invoicing.sendInvoice(this.db, command);
+  }
+
+  markInvoicePaid(command: MarkPaidCommand): Promise<void> {
+    return invoicing.markInvoicePaid(this.db, command);
+  }
+
+  voidInvoice(command: VoidInvoiceCommand): Promise<void> {
+    return invoicing.voidInvoice(this.db, command);
   }
 
   // -------------------------------------------------------------------------

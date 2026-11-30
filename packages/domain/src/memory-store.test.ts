@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MemoryStore } from "./memory-store";
 import { describeReadsContract } from "./testing/reads-contract";
+import { describeLifecycleContract } from "./testing/lifecycle-contract";
 import { describeWritesContract } from "./testing/writes-contract";
 
 const writable = MemoryStore.withSampleData();
@@ -25,3 +26,6 @@ describe("MemoryStore", () => {
 });
 
 describeWritesContract("MemoryStore", () => writable);
+
+const lifecycle = MemoryStore.withSampleData();
+describeLifecycleContract("MemoryStore", () => lifecycle);
