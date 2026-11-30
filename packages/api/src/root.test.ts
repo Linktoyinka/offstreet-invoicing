@@ -15,6 +15,9 @@ function mysqlReads(ping: InvoicingReads["ping"]): InvoicingReads {
     permitFilterOptions: unused,
     listPermits: unused,
     matchingPermits: unused,
+    previewDrafts: unused,
+    listInvoices: unused,
+    getInvoice: unused,
   };
 }
 

@@ -30,7 +30,7 @@ describe("HTTP adapter", () => {
   });
 
   it("returns 404 for a procedure that does not exist", async () => {
-    const res = await handle("http://localhost/api/trpc/invoices.list");
+    const res = await handle("http://localhost/api/trpc/invoices.archive");
     expect(res.status).toBe(404);
   });
 });

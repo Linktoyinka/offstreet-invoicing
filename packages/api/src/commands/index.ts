@@ -1,8 +1,9 @@
-import { router } from "../trpc";
+import { invoiceCommands } from "./invoices";
 
 /**
- * Writes. Each command validates its input, changes state in one place and
- * returns only what the caller needs to refresh its view. Invoice drafting,
- * sending and payment commands are added here as those features land.
+ * Writes, by namespace. Each command validates its input, changes state in
+ * one place and returns only what the caller needs to refresh its view.
  */
-export const commands = router({});
+export const commands = {
+  invoices: invoiceCommands,
+};
