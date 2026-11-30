@@ -16,6 +16,7 @@ import {
   type InvoicePage,
   type InvoicingReads,
   type InvoicingWrites,
+  type OpenInvoice,
   type Organisation,
   type PermitAmount,
   type PermitFilter,
@@ -193,6 +194,10 @@ export class MysqlStore implements InvoicingReads, InvoicingWrites {
 
   getInvoice(organisationId: string, invoiceId: number): Promise<InvoiceDetail | null> {
     return invoicing.getInvoice(this.db, organisationId, invoiceId);
+  }
+
+  listOpenInvoices(organisationId: string): Promise<OpenInvoice[]> {
+    return invoicing.listOpenInvoices(this.db, organisationId);
   }
 
   // ----------------------------------------------------------------- writes

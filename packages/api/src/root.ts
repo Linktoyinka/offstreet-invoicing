@@ -13,6 +13,7 @@ export const appRouter = router({
   organisations: queries.organisations,
   permits: queries.permits,
   invoices: mergeRouters(queries.invoices, commands.invoices),
+  reports: queries.reports,
 });
 
 export type AppRouter = typeof appRouter;

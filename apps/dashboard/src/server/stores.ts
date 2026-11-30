@@ -10,20 +10,22 @@ interface Stores {
 
 // Keep one pool per server instance. In development Next reloads modules on
 // every change, so the pool hangs off globalThis instead of module scope.
-const globalForStores = globalThis as typeof globalThis & { offstreetStores?: Stores };
+const globalForStores = globalThis as typeof globalThis & { offstreetStores?: Promise<Stores> };
 
-function createStores(): Stores {
+async function createStores(): Promise<Stores> {
   const env = getServerEnv();
   if (env.DATABASE_URL) {
     const store = new MysqlStore(createDatabase(env.DATABASE_URL, env.DATABASE_CA_CERT).db);
     return { reads: store, writes: store };
   }
-  const store = MemoryStore.withSampleData();
+  // Same permits and invoicing history `db:seed` writes, so the demo looks
+  // the same with or without a database.
+  const store = await MemoryStore.withSampleHistory();
   return { reads: store, writes: store };
 }
 
 /** MySQL when DATABASE_URL is set, otherwise the in-memory sample store. */
-export function getStores(): Stores {
+export function getStores(): Promise<Stores> {
   globalForStores.offstreetStores ??= createStores();
   return globalForStores.offstreetStores;
 }

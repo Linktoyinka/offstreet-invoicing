@@ -12,7 +12,7 @@ export const navItems: NavItem[] = [
   { label: "Permits", href: "/permits", icon: PermitIcon },
   { label: "Events", icon: CalendarIcon },
   { label: "Invoices", href: "/invoices", icon: InvoiceIcon },
-  { label: "Reports", icon: ReportIcon },
+  { label: "Reports", href: "/reports", icon: ReportIcon },
   { label: "Settings", icon: SettingsIcon },
 ];
 

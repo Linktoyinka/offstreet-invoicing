@@ -7,3 +7,5 @@ export * from "./read-models";
 export * from "./time";
 export * from "./invoicing";
 export * from "./lifecycle";
+export * from "./aging";
+export * from "./sample-history";

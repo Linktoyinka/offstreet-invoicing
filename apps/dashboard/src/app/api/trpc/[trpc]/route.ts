@@ -7,7 +7,7 @@ function handler(req: Request) {
     endpoint: "/api/trpc",
     req,
     router: appRouter,
-    createContext: () => createContext(getStores()),
+    createContext: async () => createContext(await getStores()),
     onError({ path, error }) {
       if (process.env.NODE_ENV !== "production") {
         console.error(`tRPC error on ${path ?? "<no path>"}:`, error.message);

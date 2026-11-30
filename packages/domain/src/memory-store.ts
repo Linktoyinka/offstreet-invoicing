@@ -5,6 +5,7 @@ import {
   unavailableReason,
   type DraftablePermit,
 } from "./invoicing";
+import type { OpenInvoice } from "./aging";
 import {
   assertEmail,
   assertPaidOn,
@@ -41,6 +42,7 @@ import {
   type PermitRow,
 } from "./read-models";
 import { buildSampleData, type SampleDataset } from "./sample-data";
+import { applySampleHistory } from "./sample-history";
 import { addCalendarDays, calendarDayIn, startOfDayIn } from "./time";
 import type { Invoice, InvoiceGrouping, InvoiceLine, InvoiceStatus, Organisation, Permit } from "./types";
 
@@ -79,9 +81,16 @@ export class MemoryStore implements InvoicingReads, InvoicingWrites {
     this.data = structuredClone(data);
   }
 
-  /** A store loaded with the same sample data the MySQL seed script writes. */
+  /** A store loaded with the sample permits only, no invoices. */
   static withSampleData(): MemoryStore {
     return new MemoryStore(buildSampleData());
+  }
+
+  /** Sample permits plus the sample invoicing history: what `db:seed` writes. */
+  static async withSampleHistory(): Promise<MemoryStore> {
+    const store = MemoryStore.withSampleData();
+    await applySampleHistory(store);
+    return store;
   }
 
   async ping(): Promise<void> {}
@@ -214,6 +223,25 @@ export class MemoryStore implements InvoicingReads, InvoicingWrites {
         .filter((e) => e.invoiceId === invoice.id)
         .map(({ to, subject, body, createdAt }) => ({ to, subject, body, createdAt })),
     };
+  }
+
+  async listOpenInvoices(organisationId: string): Promise<OpenInvoice[]> {
+    return this.invoices
+      .filter((i) => i.organisationId === organisationId && i.status === "sent")
+      .map((i) => {
+        const department = this.data.departments.find((d) => d.id === i.departmentId)!;
+        return {
+          id: i.id,
+          number: i.number!,
+          departmentId: department.id,
+          departmentName: department.name,
+          departmentKind: department.kind,
+          issuedOn: i.issuedOn!,
+          dueOn: i.dueOn!,
+          totalCents: i.totalCents,
+        };
+      })
+      .sort((a, b) => a.dueOn.localeCompare(b.dueOn) || a.id - b.id);
   }
 
   // ----------------------------------------------------------------- writes

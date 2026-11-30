@@ -14,6 +14,7 @@ import type {
   PermitFilterOptions,
   PermitPage,
 } from "./read-models";
+import type { OpenInvoice } from "./aging";
 import type { InvoiceGrouping, Organisation } from "./types";
 
 /** Which implementation is behind the ports; reported by the health query. */
@@ -44,6 +45,8 @@ export interface InvoicingReads {
   listInvoices(filter: InvoiceFilter, page: number, pageSize: number): Promise<InvoicePage>;
   /** One invoice with its lines and activity, or null if it is not in this organisation. */
   getInvoice(organisationId: string, invoiceId: number): Promise<InvoiceDetail | null>;
+  /** Sent, unpaid invoices: the input to the aging report. */
+  listOpenInvoices(organisationId: string): Promise<OpenInvoice[]>;
 }
 
 /** Who did it and when, recorded on every command. */
