@@ -29,7 +29,11 @@ const formatters = new Map<string, Intl.NumberFormat>();
 export function formatCents(cents: number, currency = "CAD"): string {
   let formatter = formatters.get(currency);
   if (!formatter) {
-    formatter = new Intl.NumberFormat("en-CA", { style: "currency", currency, currencyDisplay: "narrowSymbol" });
+    formatter = new Intl.NumberFormat("en-CA", {
+      style: "currency",
+      currency,
+      currencyDisplay: "narrowSymbol",
+    });
     formatters.set(currency, formatter);
   }
   return formatter.format(cents / 100);

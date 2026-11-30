@@ -19,9 +19,9 @@ export default function PermitsPage() {
           <PermitIcon width={32} height={32} className="text-primary-600" />
           <h2 className="mt-4 text-lg font-extrabold">No permits loaded</h2>
           <p className="mt-2 text-neutral-700">
-            This organisation has no permit data in the concept yet. Once permits are loaded you will be
-            able to filter them by department, reference code and date range, select the ones to bill and
-            turn them into invoices.
+            This organisation has no permit data in the concept yet. Once permits are loaded you will be able
+            to filter them by department, reference code and date range, select the ones to bill and turn them
+            into invoices.
           </p>
         </div>
       </section>

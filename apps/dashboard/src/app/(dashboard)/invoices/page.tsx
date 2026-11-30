@@ -41,7 +41,10 @@ export default function InvoicesPage() {
         </Link>
       </div>
 
-      <section aria-labelledby="invoice-table-heading" className="overflow-hidden rounded-lg border border-neutral-100 bg-white">
+      <section
+        aria-labelledby="invoice-table-heading"
+        className="overflow-hidden rounded-lg border border-neutral-100 bg-white"
+      >
         <h2 id="invoice-table-heading" className="sr-only">
           All invoices
         </h2>
@@ -71,10 +74,10 @@ export default function InvoicesPage() {
             <InvoiceIcon width={32} height={32} className="text-primary-600" />
             <h3 className="mt-4 text-lg font-extrabold">No invoices yet</h3>
             <p className="mt-2 max-w-2xl text-neutral-700">
-              Invoices are generated from the permit list, so nobody has to export to a spreadsheet and
-              fill in a PDF by hand. Pick the permits a department owes for and the draft is built for you,
-              with each permit as a line item and the department&apos;s ledger code already filled in. The
-              first one will be numbered <FirstInvoiceNumber />.
+              Invoices are generated from the permit list, so nobody has to export to a spreadsheet and fill
+              in a PDF by hand. Pick the permits a department owes for and the draft is built for you, with
+              each permit as a line item and the department&apos;s ledger code already filled in. The first
+              one will be numbered <FirstInvoiceNumber />.
             </p>
 
             <ol className="mt-8 grid gap-6 sm:grid-cols-3">

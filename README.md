@@ -5,6 +5,7 @@ Department invoicing for permit and event parking. Pick permits from the permit 
 Built as a concept for Offstreet. Sample data only. Not affiliated with Offstreet Technology Inc.
 
 ## Stack
+
 - Turborepo npm monorepo
 - React, TypeScript and Tailwind
 - tRPC between the dashboard and the API, typed end to end
@@ -13,6 +14,7 @@ Built as a concept for Offstreet. Sample data only. Not affiliated with Offstree
 - Vitest and Playwright
 
 ## Getting started
+
 Needs Node 22 or later (CI uses the version in `.nvmrc`).
 
 ```bash
@@ -30,6 +32,7 @@ npm run build
 ```
 
 ### Database
+
 Without a database the dashboard runs on an in-memory store. To use MySQL 8, put the connection in `.env.local` at the repo root (never committed):
 
 ```bash
@@ -49,6 +52,7 @@ npm run test:integration -w @offstreet/db
 TLS certificates are always verified; the CA setting exists so that a private CA can be trusted instead of turning verification off.
 
 ## Layout
+
 - `apps/dashboard`: Next.js App Router admin UI. Talks to the API through a tRPC route handler at `/api/trpc`.
 - `packages/api`: tRPC routers. Writes live in `src/commands`, reads in `src/queries`; both merge into one `appRouter`.
 - `packages/domain`: shared types, the storage ports (`InvoicingReads`, `InvoicingWrites`), money helpers and the in-memory store.
@@ -56,9 +60,11 @@ TLS certificates are always verified; the CA setting exists so that a private CA
 - `packages/config`: shared TypeScript and ESLint settings.
 
 ## Build log
+
 What was new to me on this build, and when each piece landed, is recorded here as the work happens.
 
 ### 30 Nov 2026
+
 - Monorepo set up with npm workspaces and Turborepo. Turborepo is new to me: lint, typecheck, test and build run as cached tasks across the workspaces, and CI runs the same four.
 - tRPC wired end to end, also new to me. The dashboard calls a `health` query through a Next.js route handler with the React Query integration and superjson, so a `Date` from the server arrives as a `Date` in the browser. The API package is split into commands (writes) and queries (reads) from the first commit.
 - Vitest tests call the router directly with `createCaller` and through the same fetch adapter the route handler uses.

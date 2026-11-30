@@ -39,7 +39,9 @@ describe("health query", () => {
   it("degrades, without throwing, when MySQL cannot be reached", async () => {
     const reads: InvoicingReads = {
       kind: "mysql",
-      ping: vi.fn().mockRejectedValue(Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" })),
+      ping: vi
+        .fn()
+        .mockRejectedValue(Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" })),
     };
     const caller = createCaller(createContext({ reads }));
 
