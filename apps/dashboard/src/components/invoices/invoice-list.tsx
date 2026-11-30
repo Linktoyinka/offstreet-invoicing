@@ -1,6 +1,6 @@
 "use client";
 
-import { formatCents, invoiceLabel, type InvoiceStatus } from "@offstreet/domain";
+import { calendarDayIn, formatCents, invoiceLabel, type InvoiceStatus } from "@offstreet/domain";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -76,6 +76,7 @@ export function InvoiceList() {
   }
 
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const today = calendarDayIn(new Date(), org.timezone);
   return (
     <>
       {drafted > 0 && (
@@ -184,7 +185,10 @@ export function InvoiceList() {
                     )}
                   </td>
                   <td className="py-2.5 pr-4 pl-3">
-                    <InvoiceStatusText status={row.status} />
+                    <InvoiceStatusText
+                      status={row.status}
+                      overdue={row.status === "sent" && row.dueOn !== null && row.dueOn < today}
+                    />
                   </td>
                 </tr>
               ))}
