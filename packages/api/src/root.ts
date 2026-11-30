@@ -15,6 +15,7 @@ export const appRouter = router({
   permits: queries.permits,
   invoices: mergeRouters(queries.invoices, commands.invoices),
   reports: queries.reports,
+  exports: queries.exports,
   /** Public: the card-payment page for external organisers, addressed by pay token. */
   pay: payRouter,
 });
