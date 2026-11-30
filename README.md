@@ -62,17 +62,18 @@ TLS certificates are always verified; the CA setting exists so that a private CA
 
 ## Quality
 
-| Check                              | Command                                            | In CI                |
-| ---------------------------------- | -------------------------------------------------- | -------------------- |
-| Formatting (Prettier)              | `npm run format:check` (fix with `npm run format`) | yes                  |
-| Lint (ESLint, TypeScript rules)    | `npm run lint`                                     | yes                  |
-| Types (`tsc --noEmit`, strict)     | `npm run typecheck`                                | yes                  |
-| Unit and component tests (Vitest)  | `npm test`                                         | yes, with coverage   |
-| Coverage (V8, summary per package) | `npm run coverage`                                 | yes                  |
-| MySQL integration test             | `npm run test:integration -w @offstreet/db`        | no, needs a database |
-| Production build                   | `npm run build`                                    | yes                  |
+| Check                              | Command                                            | In CI                         |
+| ---------------------------------- | -------------------------------------------------- | ----------------------------- |
+| Formatting (Prettier)              | `npm run format:check` (fix with `npm run format`) | yes                           |
+| Lint (ESLint, TypeScript rules)    | `npm run lint`                                     | yes                           |
+| Types (`tsc --noEmit`, strict)     | `npm run typecheck`                                | yes                           |
+| Unit and component tests (Vitest)  | `npm test`                                         | yes, with coverage            |
+| Coverage (V8, summary per package) | `npm run coverage`                                 | yes                           |
+| End-to-end (Playwright)            | `npm run build && npm run test:e2e`                | yes, own job, in-memory store |
+| MySQL integration test             | `npm run test:integration -w @offstreet/db`        | no, needs a database          |
+| Production build                   | `npm run build`                                    | yes                           |
 
-GitHub Actions runs every check marked "yes" on each push and pull request. Pull requests use the template in `.github/pull_request_template.md` and are merged only when CI is green.
+GitHub Actions runs every check marked "yes" on each push and pull request. The end-to-end job runs the production build against the in-memory sample data with card payment off, so CI needs no database and no Stripe keys; locally Playwright uses the installed Chrome. Pull requests use the template in `.github/pull_request_template.md` and are merged only when CI is green.
 
 ## Docs
 
@@ -101,3 +102,4 @@ What was new to me on this build, and when each piece landed, is recorded here a
 - Receivables aging (Reports): sent, unpaid invoices bucketed by days past due (current, 1 to 30, 31 to 60, 61 to 90, over 90), by department, with the overdue list oldest first and an as-of date for month-end positions. The bucketing is a pure domain function; the stores only return open invoices. The seed now replays a short invoicing history through the real commands (September bill-backs, some paid, one external organiser with GST), so the list and the report have data on day one; a history contract pins the same numbers in memory and in MySQL.
 - Card payment for external organisers, new to me in this form (Stripe Checkout without relying on webhooks). Sent invoices to external organisers carry an unguessable pay link; the public pay page opens a test-mode Checkout Session for the exact total in CAD. On return the server retrieves the session from Stripe and marks the invoice paid, idempotently, recording the PaymentIntent id (migration `0003`). A signed `checkout.session.completed` webhook goes through the same code and stays off (503) until a signing secret is set. One real test-mode payment with card 4242 marked the volleyball club's invoice paid in MySQL.
 - GL export: invoices sent or paid in a date range, one CSV row per invoice and ledger code (ledger code, department, invoice number, date, net, GST, total). Amounts are formatted from integer cents; GST is split across ledger codes by largest remainder so rows always add back to the invoice. Fields are RFC 4180 quoted and guarded against spreadsheet formula injection. The net per ledger code is summed in SQL.
+- End-to-end tests with Playwright, in a separate CI job: filter and select permits then draft, send and open the PDF, mark an overdue invoice paid and check the aging report, and download the ledger export. They run the production build on the in-memory store with explicit dates, so they need no database, no Stripe and do not depend on today's date.
