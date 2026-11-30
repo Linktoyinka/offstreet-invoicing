@@ -142,7 +142,8 @@ export const invoices = mysqlTable(
     organisationId: varchar("organisation_id", { length: 32 })
       .notNull()
       .references(() => organisations.id),
-    number: varchar("number", { length: 24 }).notNull(),
+    /** Allocated when the invoice is sent; drafts have none (MySQL allows many NULLs under a unique index). */
+    number: varchar("number", { length: 24 }),
     departmentId: int("department_id")
       .notNull()
       .references(() => departments.id),
