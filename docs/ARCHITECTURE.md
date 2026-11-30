@@ -76,3 +76,4 @@ Settings come from the environment and are validated with zod when the server st
 - [ADR 1: tRPC over REST](adr/0001-trpc-over-rest.md)
 - [ADR 2: Drizzle over Prisma for MySQL](adr/0002-drizzle-over-prisma.md)
 - [ADR 3: Money as integer cents](adr/0003-money-as-integer-cents.md)
+- [ADR 4: Card payment confirmed on return, webhook optional](adr/0004-card-payment-without-webhooks.md)
