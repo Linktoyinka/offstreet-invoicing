@@ -15,7 +15,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ invo
     return new Response("Missing or invalid organisation or invoice id", { status: 400 });
   }
 
-  const detail = await getStores().reads.getInvoice(organisationId, id);
+  const detail = await (await getStores()).reads.getInvoice(organisationId, id);
   if (!detail) return new Response("Invoice not found", { status: 404 });
 
   const bytes = await renderInvoicePdf(detail);
