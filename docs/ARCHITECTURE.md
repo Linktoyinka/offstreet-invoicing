@@ -4,13 +4,13 @@ Offstreet Invoicing turns permits into department invoices. This page explains h
 
 ## Packages
 
-| Package | What it holds | Depends on |
-| --- | --- | --- |
-| `apps/dashboard` | Next.js App Router admin UI, the `/api/trpc` route handler, and the server-side wiring that picks a store | `api`, `db`, `domain` |
-| `packages/api` | tRPC routers. `src/queries` (reads) and `src/commands` (writes), merged into one `appRouter` | `domain` |
-| `packages/domain` | Types, storage ports (`InvoicingReads`, `InvoicingWrites`), pure business rules (money today; invoice grouping and aging as those features land) and the in-memory store | nothing |
-| `packages/db` | Drizzle schema, SQL migrations, the MySQL store that implements the ports, seed and migrate scripts | `domain` |
-| `packages/config` | Shared TypeScript, ESLint, Prettier and Vitest coverage settings | nothing |
+| Package           | What it holds                                                                                                                                                            | Depends on            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- |
+| `apps/dashboard`  | Next.js App Router admin UI, the `/api/trpc` route handler, and the server-side wiring that picks a store                                                                | `api`, `db`, `domain` |
+| `packages/api`    | tRPC routers. `src/queries` (reads) and `src/commands` (writes), merged into one `appRouter`                                                                             | `domain`              |
+| `packages/domain` | Types, storage ports (`InvoicingReads`, `InvoicingWrites`), pure business rules (money today; invoice grouping and aging as those features land) and the in-memory store | nothing               |
+| `packages/db`     | Drizzle schema, SQL migrations, the MySQL store that implements the ports, seed and migrate scripts                                                                      | `domain`              |
+| `packages/config` | Shared TypeScript, ESLint, Prettier and Vitest coverage settings                                                                                                         | nothing               |
 
 `api` never imports `db`. The API only knows the ports; the dashboard decides at startup which implementation to hand it. That keeps every router testable without a database.
 
@@ -53,13 +53,13 @@ DATETIME columns store UTC and the pool connects with time zone `Z`. Dates that 
 
 ## Tests
 
-| Layer | Runs | Uses |
-| --- | --- | --- |
-| Domain rules | `npm test` | Plain functions |
-| Routers (commands and queries) | `npm test` | `createCaller` with the in-memory store and a fixed clock |
-| HTTP wire format | `npm test` | The same fetch adapter the route handler uses |
-| UI components | `npm test` | Vitest, Testing Library, jsdom |
-| MySQL store | `npm run test:integration -w @offstreet/db`, opt-in | The real database from `DATABASE_URL`; skipped when it is not set, so CI needs no secrets |
+| Layer                          | Runs                                                | Uses                                                                                      |
+| ------------------------------ | --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Domain rules                   | `npm test`                                          | Plain functions                                                                           |
+| Routers (commands and queries) | `npm test`                                          | `createCaller` with the in-memory store and a fixed clock                                 |
+| HTTP wire format               | `npm test`                                          | The same fetch adapter the route handler uses                                             |
+| UI components                  | `npm test`                                          | Vitest, Testing Library, jsdom                                                            |
+| MySQL store                    | `npm run test:integration -w @offstreet/db`, opt-in | The real database from `DATABASE_URL`; skipped when it is not set, so CI needs no secrets |
 
 Coverage is collected with `npm run coverage` (V8).
 
