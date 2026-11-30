@@ -1,4 +1,5 @@
 import { commands } from "./commands";
+import { payRouter } from "./payments/router";
 import { queries } from "./queries";
 import { createCallerFactory, mergeRouters, router } from "./trpc";
 
@@ -14,6 +15,8 @@ export const appRouter = router({
   permits: queries.permits,
   invoices: mergeRouters(queries.invoices, commands.invoices),
   reports: queries.reports,
+  /** Public: the card-payment page for external organisers, addressed by pay token. */
+  pay: payRouter,
 });
 
 export type AppRouter = typeof appRouter;

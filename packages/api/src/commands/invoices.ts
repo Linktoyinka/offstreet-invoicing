@@ -45,6 +45,7 @@ export const invoiceCommands = router({
         organisationId: input.organisationId,
         invoiceId: input.invoiceId,
         ...(input.to ? { to: input.to } : {}),
+        payLinkBase: ctx.origin,
         actor: ctx.actor,
         now: ctx.now(),
       }),

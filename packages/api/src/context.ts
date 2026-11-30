@@ -1,4 +1,5 @@
 import { MemoryStore, type InvoicingReads, type InvoicingWrites } from "@offstreet/domain";
+import type { PaymentGateway } from "./payments/gateway";
 
 /**
  * Per-request context handed to every procedure.
@@ -15,6 +16,10 @@ export interface Context {
   writes: InvoicingWrites;
   now: () => Date;
   actor: string;
+  /** Card processor; absent when no Stripe test key is configured. */
+  payments?: PaymentGateway;
+  /** The app's own origin, e.g. https://invoicing.example.com, for links in emails and checkout. */
+  origin: string;
 }
 
 export const SAMPLE_ACTOR = "Dana Whitford";
@@ -26,6 +31,7 @@ export function createContext(overrides: Partial<Context> = {}): Context {
     writes: store,
     now: () => new Date(),
     actor: SAMPLE_ACTOR,
+    origin: "http://localhost:4610",
     ...overrides,
   };
 }
