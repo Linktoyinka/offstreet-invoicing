@@ -17,9 +17,22 @@ describe("calendar days", () => {
 
   it("finds when a local day starts in UTC", () => {
     expect(startOfDayIn("2026-11-30", "America/Regina").toISOString()).toBe("2026-11-30T06:00:00.000Z");
-    // Winnipeg observes DST: UTC-5 in summer, UTC-6 in winter.
-    expect(startOfDayIn("2026-07-01", "America/Winnipeg").toISOString()).toBe("2026-07-01T05:00:00.000Z");
-    expect(startOfDayIn("2026-11-30", "America/Winnipeg").toISOString()).toBe("2026-11-30T06:00:00.000Z");
+  });
+
+  // Zones with daylight saving. Offsets are not hard-coded: provincial rules
+  // change and tz data differs between machines (CI's ICU data already
+  // disagreed with a hard-coded Winnipeg offset). What must hold is that the
+  // returned instant is the first moment of that local day.
+  it.each([
+    ["America/Winnipeg", "2026-07-01"],
+    ["America/Winnipeg", "2026-11-30"],
+    ["America/Toronto", "2026-03-08"],
+    ["America/Toronto", "2026-11-01"],
+    ["America/Vancouver", "2026-12-31"],
+  ])("finds the first moment of a day in %s on %s", (zone, day) => {
+    const start = startOfDayIn(day, zone);
+    expect(calendarDayIn(start, zone)).toBe(day);
+    expect(calendarDayIn(new Date(start.getTime() - 1), zone)).toBe(addCalendarDays(day, -1));
   });
 
   it("adds days across month and year ends", () => {
