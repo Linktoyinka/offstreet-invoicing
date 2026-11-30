@@ -18,6 +18,7 @@ function mysqlReads(ping: InvoicingReads["ping"]): InvoicingReads {
     previewDrafts: unused,
     listInvoices: unused,
     getInvoice: unused,
+    listOpenInvoices: unused,
   };
 }
 

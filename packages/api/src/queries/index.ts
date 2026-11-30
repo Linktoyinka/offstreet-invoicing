@@ -2,6 +2,7 @@ import { health } from "./health";
 import { invoiceQueries } from "./invoices";
 import { organisationQueries } from "./organisations";
 import { permitQueries } from "./permits";
+import { reportQueries } from "./reports";
 
 /**
  * Reads, by namespace. Query procedures never change state; they return the
@@ -12,4 +13,5 @@ export const queries = {
   organisations: organisationQueries,
   permits: permitQueries,
   invoices: invoiceQueries,
+  reports: reportQueries,
 };
