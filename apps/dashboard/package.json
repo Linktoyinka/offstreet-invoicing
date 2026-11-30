@@ -1,0 +1,33 @@
+{
+  "name": "@offstreet/dashboard",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 4610",
+    "build": "next build",
+    "start": "next start --port 4610",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@offstreet/api": "*",
+    "@tanstack/react-query": "^5.108.4",
+    "@trpc/client": "^11.32.2",
+    "@trpc/server": "^11.32.2",
+    "@trpc/tanstack-react-query": "^11.32.2",
+    "next": "^15.5.29",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "superjson": "^2.2.7"
+  },
+  "devDependencies": {
+    "@offstreet/config": "*",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "vitest": "^5.1.2"
+  }
+}

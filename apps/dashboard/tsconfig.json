@@ -1,0 +1,10 @@
+{
+  "extends": "@offstreet/config/tsconfig/nextjs.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts", "*.ts", "*.js"],
+  "exclude": ["node_modules"]
+}

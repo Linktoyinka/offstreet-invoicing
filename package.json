@@ -21,5 +21,10 @@
     "eslint": "^9.39.5",
     "turbo": "^2.11.13",
     "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "next": {
+      "postcss": "^8.5.34"
+    }
   }
 }
