@@ -35,9 +35,8 @@ Without a database the dashboard runs on an in-memory store. To use MySQL 8, put
 ```bash
 DATABASE_URL=mysql://user:password@host:port/database?ssl-mode=REQUIRED
 # Only for managed services that sign with their own CA (Aiven, for example):
-DATABASE_CA_CERT=-----BEGIN CERTIFICATE-----
-...
------END CERTIFICATE-----
+# Put it on one line, with \n where the line breaks were.
+DATABASE_CA_CERT=-----BEGIN CERTIFICATE-----\nMIIE...\n-----END CERTIFICATE-----
 ```
 
 Then apply the migrations and, if you like, run the integration test against it:
