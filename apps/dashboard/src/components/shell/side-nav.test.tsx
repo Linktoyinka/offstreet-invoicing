@@ -23,7 +23,7 @@ describe("SideNav", () => {
     render(<SideNav pathname="/invoices" />);
     const links = screen.getAllByRole("link");
 
-    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/permits", "/invoices"]);
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/permits", "/invoices", "/reports"]);
     expect(screen.getByRole("link", { name: "Invoices" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("link", { name: "Permits" })).not.toHaveAttribute("aria-current");
   });
@@ -31,7 +31,7 @@ describe("SideNav", () => {
   it("renders unbuilt sections as disabled text, not links", () => {
     render(<SideNav pathname="/invoices" />);
 
-    for (const label of ["Events", "Reports", "Settings"]) {
+    for (const label of ["Events", "Settings"]) {
       expect(screen.queryByRole("link", { name: new RegExp(label) })).toBeNull();
       const item = screen.getByText(label).closest("[aria-disabled]");
       expect(item).toHaveAttribute("aria-disabled", "true");
