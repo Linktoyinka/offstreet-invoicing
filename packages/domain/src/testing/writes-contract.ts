@@ -126,7 +126,7 @@ export function describeWritesContract(name: string, getStore: () => Store) {
     });
 
     it("charges GST to external organisers", async () => {
-      const permits = await billable("qvu-main", "PRL-REGIONAL", 3);
+      const permits = await billable("qvu-main", "NLV-U17", 3);
       const { invoiceIds } = await draft("qvu-main", permits, "department");
       const detail = await getStore().getInvoice("qvu-main", invoiceIds[0]!);
       const subtotal = permits.reduce((sum, p) => sum + p.amountCents, 0);

@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { MemoryStore } from "./memory-store";
 import { describeReadsContract } from "./testing/reads-contract";
+import { describeHistoryContract } from "./testing/history-contract";
 import { describeLifecycleContract } from "./testing/lifecycle-contract";
 import { describeWritesContract } from "./testing/writes-contract";
 
@@ -29,3 +30,9 @@ describeWritesContract("MemoryStore", () => writable);
 
 const lifecycle = MemoryStore.withSampleData();
 describeLifecycleContract("MemoryStore", () => lifecycle);
+
+let historic: MemoryStore;
+beforeAll(async () => {
+  historic = await MemoryStore.withSampleHistory();
+});
+describeHistoryContract("MemoryStore", () => historic);
