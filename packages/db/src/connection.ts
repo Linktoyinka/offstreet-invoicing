@@ -32,7 +32,11 @@ export function parseDatabaseUrl(url: string, caCert?: string): ConnectionSettin
   const database = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
   if (!database) throw new Error("DATABASE_URL must name a database");
 
-  const sslMode = (parsed.searchParams.get("ssl-mode") ?? parsed.searchParams.get("sslmode") ?? "").toUpperCase();
+  const sslMode = (
+    parsed.searchParams.get("ssl-mode") ??
+    parsed.searchParams.get("sslmode") ??
+    ""
+  ).toUpperCase();
 
   return {
     host: parsed.hostname,
