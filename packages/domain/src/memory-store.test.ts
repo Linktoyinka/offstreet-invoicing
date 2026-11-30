@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { MemoryStore } from "./memory-store";
 import { describeReadsContract } from "./testing/reads-contract";
+import { describeWritesContract } from "./testing/writes-contract";
+
+const writable = MemoryStore.withSampleData();
 
 const store = MemoryStore.withSampleData();
 describeReadsContract("MemoryStore", () => store);
@@ -20,3 +23,5 @@ describe("MemoryStore", () => {
     expect(await new MemoryStore().listOrganisations()).toEqual([]);
   });
 });
+
+describeWritesContract("MemoryStore", () => writable);

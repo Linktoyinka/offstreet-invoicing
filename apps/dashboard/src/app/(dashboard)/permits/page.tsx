@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PermitList } from "@/components/permits/permit-list";
+import { PermitsWorkspace } from "@/components/permits/permits-workspace";
 import { OrgName } from "@/components/shell/org-text";
 
 export const metadata: Metadata = { title: "Permits" };
@@ -17,7 +17,7 @@ export default function PermitsPage() {
       </div>
       {/* The list reads its filters from the URL, which needs a Suspense boundary. */}
       <Suspense>
-        <PermitList />
+        <PermitsWorkspace />
       </Suspense>
     </div>
   );

@@ -3,6 +3,14 @@ import {
   calendarDayIn,
   normaliseSearch,
   startOfDayIn,
+  type DraftInvoicesCommand,
+  type DraftLineCommand,
+  type DraftPreview,
+  type InvoiceCommand,
+  type InvoiceDetail,
+  type InvoiceFilter,
+  type InvoiceGrouping,
+  type InvoicePage,
   type InvoicingReads,
   type InvoicingWrites,
   type Organisation,
@@ -31,6 +39,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { ping, type Database } from "./client";
+import * as invoicing from "./mysql-invoicing";
 import { departments, events, invoices, ledgerCodes, organisations, permits, referenceCodes } from "./schema";
 
 /**
@@ -117,7 +126,9 @@ export class MysqlStore implements InvoicingReads, InvoicingWrites {
           amountCents: permits.amountCents,
           status: permits.status,
           invoiceId: permits.invoiceId,
-          invoiceNumber: invoices.number,
+          invoiceNumber: sql<
+            string | null
+          >`case when ${invoices.id} is null then null else coalesce(${invoices.number}, concat('Draft ', ${invoices.id})) end`,
           referenceCode: referenceCodes.code,
           ledgerCode: ledgerCodes.code,
           departmentId: departments.id,
@@ -163,6 +174,36 @@ export class MysqlStore implements InvoicingReads, InvoicingWrites {
       .where(where)
       .orderBy(desc(permits.startsAt), desc(permits.id))
       .limit(limit);
+  }
+
+  previewDrafts(
+    organisationId: string,
+    permitIds: readonly number[],
+    groupBy: InvoiceGrouping,
+  ): Promise<DraftPreview> {
+    return invoicing.previewDrafts(this.db, organisationId, permitIds, groupBy);
+  }
+
+  listInvoices(filter: InvoiceFilter, page: number, pageSize: number): Promise<InvoicePage> {
+    return invoicing.listInvoices(this.db, filter, page, pageSize);
+  }
+
+  getInvoice(organisationId: string, invoiceId: number): Promise<InvoiceDetail | null> {
+    return invoicing.getInvoice(this.db, organisationId, invoiceId);
+  }
+
+  // ----------------------------------------------------------------- writes
+
+  draftInvoices(command: DraftInvoicesCommand): Promise<{ invoiceIds: number[] }> {
+    return invoicing.draftInvoices(this.db, command);
+  }
+
+  removeDraftLine(command: DraftLineCommand): Promise<{ remainingLines: number }> {
+    return invoicing.removeDraftLine(this.db, command);
+  }
+
+  discardDraft(command: InvoiceCommand): Promise<void> {
+    return invoicing.discardDraft(this.db, command);
   }
 
   // -------------------------------------------------------------------------

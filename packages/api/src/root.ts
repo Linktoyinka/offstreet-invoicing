@@ -1,12 +1,19 @@
 import { commands } from "./commands";
 import { queries } from "./queries";
-import { createCallerFactory, mergeRouters } from "./trpc";
+import { createCallerFactory, mergeRouters, router } from "./trpc";
 
 /**
- * Reads and writes live in separate routers and are merged at the root, so
- * the client calls `trpc.health` while the server code stays split by intent.
+ * Reads and writes live in separate folders and meet here. A namespace with
+ * both (invoices) merges its query router and its command router, so the
+ * client calls `trpc.invoices.list` and `trpc.invoices.draftFromPermits`
+ * while the server code stays split by intent.
  */
-export const appRouter = mergeRouters(queries, commands);
+export const appRouter = router({
+  health: queries.health,
+  organisations: queries.organisations,
+  permits: queries.permits,
+  invoices: mergeRouters(queries.invoices, commands.invoices),
+});
 
 export type AppRouter = typeof appRouter;
 

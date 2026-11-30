@@ -4,8 +4,17 @@
  * store both implement these, so the API never knows which one it has.
  */
 
-import type { PermitAmount, PermitFilter, PermitFilterOptions, PermitPage } from "./read-models";
-import type { Organisation } from "./types";
+import type {
+  DraftPreview,
+  InvoiceDetail,
+  InvoiceFilter,
+  InvoicePage,
+  PermitAmount,
+  PermitFilter,
+  PermitFilterOptions,
+  PermitPage,
+} from "./read-models";
+import type { InvoiceGrouping, Organisation } from "./types";
 
 /** Which implementation is behind the ports; reported by the health query. */
 export type StoreKind = "mysql" | "memory";
@@ -24,6 +33,38 @@ export interface InvoicingReads {
   listPermits(filter: PermitFilter, page: number, pageSize: number): Promise<PermitPage>;
   /** Ids and amounts of every matching permit (up to `limit`), for "select all". */
   matchingPermits(filter: PermitFilter, limit: number): Promise<PermitAmount[]>;
+
+  /** What `draftInvoices` would create for these permits, without creating anything. */
+  previewDrafts(
+    organisationId: string,
+    permitIds: readonly number[],
+    groupBy: InvoiceGrouping,
+  ): Promise<DraftPreview>;
+  /** Invoices newest first, with a count per status. */
+  listInvoices(filter: InvoiceFilter, page: number, pageSize: number): Promise<InvoicePage>;
+  /** One invoice with its lines and activity, or null if it is not in this organisation. */
+  getInvoice(organisationId: string, invoiceId: number): Promise<InvoiceDetail | null>;
+}
+
+/** Who did it and when, recorded on every command. */
+export interface CommandMeta {
+  organisationId: string;
+  actor: string;
+  now: Date;
+}
+
+export interface DraftInvoicesCommand extends CommandMeta {
+  permitIds: readonly number[];
+  groupBy: InvoiceGrouping;
+}
+
+export interface DraftLineCommand extends CommandMeta {
+  invoiceId: number;
+  lineId: number;
+}
+
+export interface InvoiceCommand extends CommandMeta {
+  invoiceId: number;
 }
 
 /**
@@ -31,5 +72,16 @@ export interface InvoicingReads {
  * fully happens or does not (one transaction in MySQL). Methods are added
  * as the invoicing commands land.
  */
-// eslint-disable-next-line @typescript-eslint/no-empty-object-type
-export interface InvoicingWrites {}
+export interface InvoicingWrites {
+  /**
+   * Creates draft invoices from billable permits and marks those permits as
+   * invoiced, all or nothing. Throws `InvoicingError("permits_unavailable")`
+   * if any permit was voided, billed or not found, including by a
+   * concurrent draft.
+   */
+  draftInvoices(command: DraftInvoicesCommand): Promise<{ invoiceIds: number[] }>;
+  /** Takes one permit off a draft and frees it for billing; discards the draft if it was the last line. */
+  removeDraftLine(command: DraftLineCommand): Promise<{ remainingLines: number }>;
+  /** Deletes a draft and frees its permits. Sent invoices are voided instead, never deleted. */
+  discardDraft(command: InvoiceCommand): Promise<void>;
+}

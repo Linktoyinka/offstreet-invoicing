@@ -110,8 +110,12 @@ export interface Permit {
 export interface Invoice {
   id: number;
   organisationId: string;
-  /** Human number, unique per organisation and year, e.g. `QVU-2026-0007`. */
-  number: string;
+  /**
+   * Human number, unique per organisation and year, e.g. `QVU-2026-0007`.
+   * Drafts have none: the number is allocated when the invoice is sent, so
+   * discarded drafts never leave gaps in the sequence.
+   */
+  number: string | null;
   /** Who is billed. */
   departmentId: number;
   /** Set when the invoice was grouped by ledger code. */
